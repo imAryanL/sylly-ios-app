@@ -23,8 +23,16 @@ class CanvasService {
         // Step 2: Download the feed. A plain download, no POST like ClaudeService.
         let (data, response) = try await URLSession.shared.data(from: url)
 
-        // Step 3: 200 means Canvas sent the feed. A wrong or reset link gives something else.
-        guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
+        // Step 3: 200 means Canvas sent the feed
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw CanvasError.feedUnavailable
+        }
+        if httpResponse.statusCode != 200 {
+            // Canvas rejected the link itself, e.g. reset in Canvas (tested: a wrong token gets 400). Anything else is Canvas having a bad moment.
+            let deadCodes = [400, 401, 403, 404, 410]
+            if deadCodes.contains(httpResponse.statusCode) {
+                throw CanvasError.linkDead
+            }
             throw CanvasError.feedUnavailable
         }
 
@@ -326,6 +334,7 @@ struct CanvasCourseGroup {
 
 enum CanvasError: Error, LocalizedError {
     case invalidLink
+    case linkDead           // Settings shows the red "Link stopped working" line
     case feedUnavailable
     case unreadableFeed
 
@@ -333,6 +342,8 @@ enum CanvasError: Error, LocalizedError {
         switch self {
         case .invalidLink:
             return "That doesn't look like a Canvas calendar link."
+        case .linkDead:
+            return "Canvas says this link doesn't work anymore."
         case .feedUnavailable:
             return "Couldn't reach Canvas. Check the link and your connection."
         case .unreadableFeed:

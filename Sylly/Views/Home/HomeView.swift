@@ -9,22 +9,25 @@ import SwiftData
 
 struct HomeView: View {
     // MARK: - Database
-    // Query tells the app to go into the database and find every 'Course' you have saved and put them in a new list called 'courses'
     @Query private var courses: [Course]
 
     // MARK: - Navigation
-    // Binding to entire navigation state (cleaner than multiple booleans!)
     @Binding var navigationState: NavigationState
+
+    // Canvas courses not matched or skipped yet, from ContentView
+    let newCanvasGroups: [CanvasCourseGroup]
+    let onCanvasMatchClosed: () -> Void
 
     // MARK: - Body
     var body: some View {
 
-        NavigationStack { // componenet that handles the sliding animation to the next screen when tapping on a course card
+        NavigationStack { // slides to a course when its card is tapped
             Group {
+                // No card on the empty screen: there's no Sylly course to match to yet
                 if courses.isEmpty {
                     EmptyHomeView(navigationState: $navigationState)
                 } else {
-                    FilledHomeView(courses: courses, navigationState: $navigationState)
+                    FilledHomeView(courses: courses, newCanvasGroups: newCanvasGroups, onCanvasMatchClosed: onCanvasMatchClosed, navigationState: $navigationState)
                 }
             }
             .navigationTitle("Sylly")
@@ -43,32 +46,29 @@ struct HomeView: View {
 }
 
 // MARK: - Filled Home View
-// This part defines what the screen looks like when there are courses
+// Home once at least one course exists
 struct FilledHomeView: View {
 
     let courses: [Course]
+    let newCanvasGroups: [CanvasCourseGroup]
+    let onCanvasMatchClosed: () -> Void
 
     // MARK: - Navigation
-    // Binding to entire navigation state
     @Binding var navigationState: NavigationState
+
+    @State private var showCanvasMatch = false
 
     // MARK: - Helper: Next Due Date
     private func getNextDueDate(for course: Course) -> Date {
 
-            // FILTER: Focused on only homework that isn't done yet
-            // AND has a deadline in the future (ignores past-due or finished work)
+            // Unfinished work due today or later
             let calendar = Calendar.current
             let today = calendar.startOfDay(for: Date())
             let upcoming = course.assignments
                 .filter { !$0.isCompleted && calendar.startOfDay(for: $0.dueDate) >= today }
-                
-                // SORT: Line them up by date so the soonest one is at index [0]
-                // ($0 < $1) means 'earlier date comes first'
                 .sorted { $0.dueDate < $1.dueDate }
-            
-            // RETURN: Give back the very first (most urgent) date
-            // If there is no upcoming work, return 'distantFuture'
-            // so this course sinks to the bottom of home screen
+
+            // Nothing upcoming = distantFuture, so the course sinks to the bottom
             return upcoming.first?.dueDate ?? Date.distantFuture
         }
 
@@ -77,8 +77,6 @@ struct FilledHomeView: View {
             courses.sorted { course1, course2 in
                 let date1 = getNextDueDate(for: course1)
                 let date2 = getNextDueDate(for: course2)
-                
-                // Return true if course1 is due sooner than course2
                 return date1 < date2
             }
         }
@@ -87,20 +85,28 @@ struct FilledHomeView: View {
         var body: some View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    // Goes away once every new Canvas course is matched or skipped
+                    if !newCanvasGroups.isEmpty {
+                        Button {
+                            showCanvasMatch = true
+                        } label: {
+                            CanvasCoursesCard(count: newCanvasGroups.count)
+                        }
+                        .buttonStyle(PressableButtonStyle())
+                    }
+
                     Text("Your Courses")
                         .font(.headline)
                         .foregroundColor(.secondary)
                         .padding(.horizontal)
                     
-                    // For every course in database, it generates one CourseCard. If there's 5 courses, it makes 5 cards
                     ForEach(sortedCourses) { course in
                         NavigationLink(destination: CourseDetailView(course: course, navigationState: $navigationState)) {
                             CourseCard(course: course)
                         }
                         .buttonStyle(PressableButtonStyle())
                     }
-                        // 'Scan another syllabus' button
-                        // When tapped, navigate to scanning state
+                        // Jumps to the Scan tab
                         Button(action: {
                             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                             navigationState = .scanning
@@ -135,12 +141,69 @@ struct FilledHomeView: View {
                 .padding(.vertical)
             }
             .background(AppColors.background)
+            // Closing rechecks the list, so the card goes away after Import but stays after Cancel
+            .sheet(isPresented: $showCanvasMatch, onDismiss: onCanvasMatchClosed) {
+                CanvasMatchSheet(groups: newCanvasGroups)
+            }
         }
     }
 
+// MARK: - Canvas Courses Card
+// Same size as a course card, orange so it stands out from them
+struct CanvasCoursesCard: View {
+
+    let count: Int
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "graduationcap.fill")
+                .font(.title)
+                .foregroundColor(.orange)
+                .frame(width: 56, height: 56)
+                .background(Color.white)
+                .cornerRadius(12)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(titleText)
+                    .font(.headline)
+                Text(subtitleText)
+                    .font(.subheadline.weight(.medium))
+                    .multilineTextAlignment(.leading)
+            }
+            .foregroundColor(.white)
+
+            Spacer()
+
+            Image(systemName: AppIcons.chevronRight)
+                .foregroundColor(.white)
+        }
+        .padding()
+        .background(Color.orange)
+        .cornerRadius(12)
+        .shadow(color: .black.opacity(0.05), radius: 5)
+        .padding(.horizontal)
+    }
+
+    // "1 new Canvas course", or "2 new Canvas courses"
+    private var titleText: String {
+        if count == 1 {
+            return "1 new Canvas course"
+        }
+        return "\(count) new Canvas courses"
+    }
+
+    // "it" for one course, "them" for more
+    private var subtitleText: String {
+        if count == 1 {
+            return "Match it so new assignments show up on their own"
+        }
+        return "Match them so new assignments show up on their own"
+    }
+}
+
 // MARK: - Preview
 #Preview {
-    // Create a preview with sample data
+    // Fake courses so the layout shows up in Xcode
     let config = ModelConfiguration(isStoredInMemoryOnly: true)
     let container = try! ModelContainer(for: Course.self, Assignment.self, configurations: config)
     
@@ -198,6 +261,6 @@ struct FilledHomeView: View {
     container.mainContext.insert(course2)
     container.mainContext.insert(course3)
 
-    return HomeView(navigationState: .constant(.home))
+    return HomeView(navigationState: .constant(.home), newCanvasGroups: [], onCanvasMatchClosed: {})
         .modelContainer(container)
 }

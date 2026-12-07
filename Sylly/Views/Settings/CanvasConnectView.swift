@@ -24,14 +24,23 @@ struct CanvasConnectView: View {
     @State private var checkedLink = ""
     @State private var showMatch = false
 
+    // Set by the match screen on Import. Above 0 swaps the sheet to the done screen.
+    @State private var syncedCount = 0
+
     // Same saved link ContentView refreshes from
     @AppStorage("canvasFeedLink") private var savedLink = ""
+
+    // A new link that just downloaded clears Settings' red line
+    @AppStorage("canvasLinkBroken") private var linkBroken = false
 
     // MARK: - Body
     var body: some View {
         NavigationStack {
-            if showMatch {
-                CanvasMatchView(groups: matchGroups, feedLink: checkedLink)
+            if syncedCount > 0 {
+                CanvasDoneView(assignmentCount: syncedCount)
+                    .transition(.move(edge: .trailing))
+            } else if showMatch {
+                CanvasMatchView(groups: matchGroups, feedLink: checkedLink, syncedCount: $syncedCount)
                     .transition(.move(edge: .trailing))
             } else {
                 ScrollView {
@@ -70,11 +79,33 @@ struct CanvasConnectView: View {
                         .padding(.top, 20)
 
                         // MARK: - Link Box
-                        Text("PUT YOUR CANVAS LINK HERE")
-                            .font(.footnote)
-                            .foregroundColor(.secondary)
-                            .padding(.top, 20)
-                            .padding(.leading, 4)
+                        // One line above the box: the label, then a check or a warning once something's in.
+                        // Below the box, Connect covers it when the keyboard is up.
+                        if link.isEmpty {
+                            Text("PUT YOUR CANVAS LINK HERE")
+                                .font(.footnote)
+                                .foregroundColor(.secondary)
+                                .padding(.top, 20)
+                                .padding(.leading, 4)
+                        } else if !errorMessage.isEmpty {
+                            Label(errorMessage, systemImage: "exclamationmark.circle.fill")
+                                .font(.footnote)
+                                .foregroundColor(.orange)
+                                .padding(.top, 20)
+                                .padding(.leading, 4)
+                        } else if looksLikeCanvasLink {
+                            Label("Looks like a Canvas link", systemImage: "checkmark.circle.fill")
+                                .font(.footnote)
+                                .foregroundColor(.green)
+                                .padding(.top, 20)
+                                .padding(.leading, 4)
+                        } else {
+                            Label("That doesn't look like a Canvas calendar link", systemImage: "exclamationmark.circle.fill")
+                                .font(.footnote)
+                                .foregroundColor(.orange)
+                                .padding(.top, 20)
+                                .padding(.leading, 4)
+                        }
 
                         TextField("Paste your link here", text: $link)
                             .keyboardType(.URL)
@@ -84,8 +115,8 @@ struct CanvasConnectView: View {
                             .background(Color(.secondarySystemGroupedBackground))
                             .cornerRadius(14)
 
-                        // MARK: - Link Feedback
-                        // Example while empty, then a check or a warning once something's in
+                        // MARK: - Example Link
+                        // Goes away once something's in the box
                         if link.isEmpty {
                             // verbatim = plain text, so iOS doesn't turn it into a tappable link
                             Text(verbatim: "It should look something like this:")
@@ -96,24 +127,6 @@ struct CanvasConnectView: View {
                             Text(verbatim: "https://yourschool.instructure.com/feeds/calendars/…")
                                 .font(.footnote)
                                 .foregroundColor(.secondary)
-                                .padding(.leading, 4)
-                        } else if !errorMessage.isEmpty {
-                            Label(errorMessage, systemImage: "exclamationmark.circle.fill")
-                                .font(.footnote)
-                                .foregroundColor(.orange)
-                                .padding(.top, 4)
-                                .padding(.leading, 4)
-                        } else if looksLikeCanvasLink {
-                            Label("Looks like a Canvas link", systemImage: "checkmark.circle.fill")
-                                .font(.footnote)
-                                .foregroundColor(.green)
-                                .padding(.top, 4)
-                                .padding(.leading, 4)
-                        } else {
-                            Label("That doesn't look like a Canvas calendar link", systemImage: "exclamationmark.circle.fill")
-                                .font(.footnote)
-                                .foregroundColor(.orange)
-                                .padding(.top, 4)
                                 .padding(.leading, 4)
                         }
                     }
@@ -199,6 +212,7 @@ struct CanvasConnectView: View {
             if groups.isEmpty {
                 // Nothing to match, so save and close like before
                 savedLink = httpsLink
+                linkBroken = false
                 dismiss()
             } else {
                 // The link saves later, when Import is tapped
@@ -209,7 +223,7 @@ struct CanvasConnectView: View {
                 }
             }
         } catch {
-            errorMessage = "Couldn't open that link. Copy it again from Canvas and paste it here."
+            errorMessage = "Couldn't open that link. Copy it from Canvas again."
         }
         isChecking = false
     }

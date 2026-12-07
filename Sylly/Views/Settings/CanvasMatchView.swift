@@ -13,6 +13,8 @@ struct CanvasMatchView: View {
     // MARK: - Input
     let groups: [CanvasCourseGroup]
     let feedLink: String        // checked by Connect, saved here on Import
+    @Binding var syncedCount: Int       // set on Import, Connect shows the done screen when it's above 0
+    var title = "Connect Canvas"        // the Home sheet passes "Match Canvas courses"
 
     // MARK: - Environment
     @Environment(\.dismiss) private var dismiss
@@ -20,6 +22,12 @@ struct CanvasMatchView: View {
 
     // Same saved link Settings and ContentView read
     @AppStorage("canvasFeedLink") private var savedLink = ""
+
+    // A new link that just downloaded clears Settings' red line
+    @AppStorage("canvasLinkBroken") private var linkBroken = false
+
+    // Canvas courses the student skipped, e.g. "course_111,course_222". The Home card leaves these out.
+    @AppStorage("canvasSkippedCourses") private var skippedCourses = ""
 
     // MARK: - Data
     @Query private var courses: [Course]
@@ -70,7 +78,7 @@ struct CanvasMatchView: View {
             .padding(.vertical, 8)
             .background(Color(.systemGroupedBackground))
         }
-        .navigationTitle("Connect Canvas")
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -96,6 +104,7 @@ struct CanvasMatchView: View {
 
         // Step 2: Save the link. Kept even if every course was skipped, so they can match later.
         savedLink = feedLink
+        linkBroken = false
 
         // Step 3: Bring in the assignments. Skipped courses aren't linked, so saveItems leaves them out.
         var allItems: [CanvasItem] = []
@@ -104,7 +113,34 @@ struct CanvasMatchView: View {
         }
         CanvasService().saveItems(allItems, context: context)
 
-        dismiss()
+        // Step 4: Count the assignments in the picked courses
+        var count = 0
+        for group in groups {
+            if picks[group.courseKey] != nil {
+                count += group.items.count
+            }
+        }
+
+        // Step 5: Remember the skipped courses, so the Home card doesn't ask about them again
+        var skipped: [String] = []
+        for key in skippedCourses.split(separator: ",") {
+            skipped.append(String(key))
+        }
+        for group in groups {
+            if picks[group.courseKey] == nil && !skipped.contains(group.courseKey) {
+                skipped.append(group.courseKey)
+            }
+        }
+        skippedCourses = skipped.joined(separator: ",")
+
+        // Step 6: Show the done screen, or just close if every course was skipped
+        if count == 0 {
+            dismiss()
+        } else {
+            withAnimation {
+                syncedCount = count
+            }
+        }
     }
 
     // MARK: - Starting Picks
@@ -112,19 +148,31 @@ struct CanvasMatchView: View {
     private func fillPicks() {
         for group in groups {
             if let suggestion = group.suggestedCourse {
+                // Already on another card, so this one starts on Skip
+                if picks.values.contains(suggestion) {
+                    continue
+                }
                 picks[group.courseKey] = suggestion
             }
         }
     }
 
     // MARK: - Free Courses
-    // Courses linked to a different Canvas course are taken, so they stay out of the menu
-    private var freeCourses: [Course] {
+    // Hides courses already linked, or picked on another card, so one course can't get two Canvas courses
+    private func freeCourses(for group: CanvasCourseGroup) -> [Course] {
         var free: [Course] = []
         for course in courses {
-            if course.canvasCourseID == nil {
-                free.append(course)
+            if course.canvasCourseID != nil {
+                continue
             }
+
+            // This card's own pick stays in its list, so the checkmark still shows
+            let pickedHere = picks[group.courseKey] == course
+            if picks.values.contains(course) && !pickedHere {
+                continue
+            }
+
+            free.append(course)
         }
         return free
     }
@@ -180,7 +228,7 @@ struct CanvasMatchView: View {
     // Tapping the pill lists the free courses, then Skip. A checkmark marks the current pick.
     private func pickMenu(for group: CanvasCourseGroup) -> some View {
         Menu {
-            ForEach(freeCourses) { course in
+            ForEach(freeCourses(for: group)) { course in
                 Button {
                     picks[group.courseKey] = course
                 } label: {
@@ -257,6 +305,29 @@ struct CanvasMatchView: View {
     }
 }
 
+// MARK: - Home Sheet
+// Opened from the Home card. No paste step, the link is already saved.
+struct CanvasMatchSheet: View {
+
+    let groups: [CanvasCourseGroup]
+
+    @AppStorage("canvasFeedLink") private var savedLink = ""
+
+    // Above 0 swaps to the done screen, same as the Connect sheet
+    @State private var syncedCount = 0
+
+    var body: some View {
+        NavigationStack {
+            if syncedCount > 0 {
+                CanvasDoneView(assignmentCount: syncedCount)
+                    .transition(.move(edge: .trailing))
+            } else {
+                CanvasMatchView(groups: groups, feedLink: savedLink, syncedCount: $syncedCount, title: "Match Canvas courses")
+            }
+        }
+    }
+}
+
 // Fake courses so the layout shows up in Xcode
 #Preview {
     // Test database with fake Sylly courses, so the menu has something to list
@@ -278,7 +349,7 @@ struct CanvasMatchView: View {
                 CanvasItem(canvasID: "4", title: "Chapter 18 Homework", courseKey: "course_2", dueDate: .now),
                 CanvasItem(canvasID: "5", title: "Quiz 9", courseKey: "course_2", dueDate: .now)
             ], suggestedCourse: nil)
-        ], feedLink: "")
+        ], feedLink: "", syncedCount: .constant(0))
     }
     .modelContainer(container)
 }

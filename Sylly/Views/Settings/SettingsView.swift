@@ -29,6 +29,9 @@ struct SettingsView: View {
     // Same saved link ContentView refreshes from
     @AppStorage("canvasFeedLink") private var canvasFeedLink = ""
 
+    // Set by ContentView's refresh when Canvas rejects the link
+    @AppStorage("canvasLinkBroken") private var canvasLinkBroken = false
+
 
     // MARK: - Body
     var body: some View {
@@ -74,14 +77,31 @@ struct SettingsView: View {
                     // Canvas import. No Pro lock yet, the paywall doesn't exist.
                     HStack {
                         SettingsIcon(icon: "graduationcap.fill", color: .orange)
-                        Text("Canvas")
-                        Text("PRO")
-                            .font(.caption2.weight(.bold))
-                            .foregroundColor(AppColors.primary)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 2)
-                            .background(AppColors.primary.opacity(0.15))
-                            .cornerRadius(8)
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack {
+                                Text("Canvas")
+                                Text("PRO")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundColor(AppColors.primary)
+                                    .padding(.horizontal, 7)
+                                    .padding(.vertical, 2)
+                                    .background(AppColors.primary.opacity(0.15))
+                                    .cornerRadius(8)
+                            }
+
+                            // Opens the same paste sheet as turning Canvas on
+                            if canvasLinkBroken && !canvasFeedLink.isEmpty {
+                                Button {
+                                    showCanvasSheet = true
+                                } label: {
+                                    Text("Link stopped working. Tap to paste a new one.")
+                                        .font(.footnote)
+                                        .foregroundColor(.red)
+                                        .multilineTextAlignment(.leading)
+                                }
+                                .buttonStyle(.borderless)    // so only the text is tappable, not the whole row
+                            }
+                        }
                         Spacer()
                         Toggle("Canvas", isOn: canvasSwitch)
                             .labelsHidden()
@@ -191,6 +211,7 @@ struct SettingsView: View {
             Button("Cancel", role: .cancel) { }
             Button("Disconnect", role: .destructive) {
                 canvasFeedLink = ""
+                canvasLinkBroken = false
             }
         } message: {
             Text("Sylly will stop checking Canvas. Assignments already in Sylly will stay.")

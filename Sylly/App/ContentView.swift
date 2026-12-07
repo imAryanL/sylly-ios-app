@@ -38,6 +38,15 @@ struct ContentView: View {
     // Empty until the student connects Canvas
     @AppStorage("canvasFeedLink") private var canvasFeedLink = ""
 
+    // Same list the match screen saves skips into
+    @AppStorage("canvasSkippedCourses") private var canvasSkippedCourses = ""
+
+    // True = Settings shows the red "Link stopped working" line
+    @AppStorage("canvasLinkBroken") private var canvasLinkBroken = false
+
+    // Canvas courses not matched or skipped yet. Not empty = the Home card shows.
+    @State private var newCanvasGroups: [CanvasCourseGroup] = []
+
     // MARK: - Navigation State
     @State private var navigationState: NavigationState = .home
 
@@ -50,7 +59,7 @@ struct ContentView: View {
             // MARK: - Tab View (Main Navigation)
             TabView(selection: $selectedTab) {
                 // Tab 1: Home
-                HomeView(navigationState: $navigationState)
+                HomeView(navigationState: $navigationState, newCanvasGroups: newCanvasGroups, onCanvasMatchClosed: recheckNewCanvasGroups)
                     .tabItem {
                         Image(systemName: AppIcons.homeTab)
                         Text("Home")
@@ -124,9 +133,10 @@ struct ContentView: View {
         }
     }
 
-    // Offline or a dead link just fails quietly and tries again next open.
+    // Runs on every open. A dead link flags Settings, anything else fails quietly.
     private func refreshCanvasIfLinked() async {
         if canvasFeedLink.isEmpty {
+            newCanvasGroups = []        // disconnected, so no card
             return
         }
 
@@ -134,10 +144,44 @@ struct ContentView: View {
         do {
             let items = try await canvas.fetchAssignments(from: canvasFeedLink)
             canvas.saveItems(items, context: modelContext)
-            print("Canvas refresh: \(items.count) items")
+            updateNewCanvasGroups(from: items)
+            canvasLinkBroken = false
+
+            print("Canvas refresh: \(items.count) items, \(newCanvasGroups.count) new courses")
+        } catch CanvasError.linkDead {
+            canvasLinkBroken = true
+            print("Canvas refresh failed: link is dead")
         } catch {
+            // Offline or Canvas hiccup: no red line, next open tries again
             print("Canvas refresh failed: \(error)")
         }
+    }
+
+    // Unlinked Canvas courses, minus the ones already skipped
+    private func updateNewCanvasGroups(from items: [CanvasItem]) {
+        // Turn the saved skips back into a list, e.g. ["course_111", "course_222"]
+        var skipped: [String] = []
+        for key in canvasSkippedCourses.split(separator: ",") {
+            skipped.append(String(key))
+        }
+
+        let groups = CanvasService().groupByCourse(items, context: modelContext)
+        var newGroups: [CanvasCourseGroup] = []
+        for group in groups {
+            if !skipped.contains(group.courseKey) {
+                newGroups.append(group)
+            }
+        }
+        newCanvasGroups = newGroups
+    }
+
+    // Home's match sheet closed. Rechecks the items we already have, no download, so the card clears offline too.
+    private func recheckNewCanvasGroups() {
+        var items: [CanvasItem] = []
+        for group in newCanvasGroups {
+            items.append(contentsOf: group.items)
+        }
+        updateNewCanvasGroups(from: items)
     }
 }
 
