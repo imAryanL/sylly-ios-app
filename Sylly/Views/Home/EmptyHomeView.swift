@@ -48,22 +48,7 @@ struct EmptyHomeView: View {
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
                     .padding()
-                    // Same sheen as the Scan cards.
-                    .background(
-                        ZStack {
-                            AppColors.primary
-                            // Lighter than the cards — on a short button it reads as a stripe.
-                            LinearGradient(
-                                stops: [
-                                    .init(color: Color.white.opacity(0.14), location: 0.0),
-                                    .init(color: Color.clear, location: 0.75),
-                                    .init(color: Color.black.opacity(0.12), location: 1.0)
-                                ],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        }
-                    )
+                    .background(AppColors.primary)
                     // Stays round at any height, unlike a fixed radius.
                     .clipShape(Capsule())
             }

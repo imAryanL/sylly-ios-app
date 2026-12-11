@@ -316,21 +316,7 @@ struct ScannerView: View {
                         .foregroundColor(.white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        // Same treatment as the scan button on Home.
-                        .background(
-                            ZStack {
-                                AppColors.primary
-                                LinearGradient(
-                                    stops: [
-                                        .init(color: Color.white.opacity(0.14), location: 0.0),
-                                        .init(color: Color.clear, location: 0.75),
-                                        .init(color: Color.black.opacity(0.12), location: 1.0)
-                                    ],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            }
-                        )
+                        .background(AppColors.primary)
                         .clipShape(Capsule())
                 }
                 .buttonStyle(PressableButtonStyle())

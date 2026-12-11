@@ -2,8 +2,7 @@
 //  NotificationService.swift
 //  Sylly
 //
-//  Due-date reminders. Same shape as CalendarService — one shared instance
-//  the rest of the app calls into. Everything here is local to the phone.
+//  Due-date reminders and the Sunday Review. All local to the phone.
 //
 
 import Foundation
@@ -13,9 +12,7 @@ import SwiftData
 class NotificationService {
     static let shared = NotificationService()
 
-    // Asks iOS for permission and returns whether the user allowed it.
-    // The system popup only appears the first time. After that iOS hands back
-    // the answer it already has without showing anything.
+    // The popup only shows the first time, after that iOS just returns the answer
     func requestPermission() async -> Bool {
         do {
             return try await UNUserNotificationCenter.current()
@@ -26,17 +23,12 @@ class NotificationService {
         }
     }
 
-    // What iOS currently thinks. Settings needs this because a toggle can't
-    // turn notifications back on once the user has denied them — at that point
-    // the only way back is the iOS Settings app.
+    // Settings needs this: once denied, only the iOS Settings app can turn them back on
     func currentStatus() async -> UNAuthorizationStatus {
         await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     }
 
-    // How many days before the due date to remind, based on the kind of work.
-    // Rough on purpose — a scan can later store a better number per assignment
-    // and this stays the fallback for anything that doesn't have one.
-    // Types are stored lowercase: exam, quiz, homework, project.
+    // Fallback days-before by type, when the scan didn't give its own number
     func defaultLeadDays(for type: String) -> Int {
         switch type.lowercased() {
         case "exam":
@@ -50,9 +42,7 @@ class NotificationService {
         }
     }
 
-    // Used when the normal reminder day has already passed — someone added an exam
-    // three days out and the 7-day reminder is in the past. Returns the next 6pm
-    // that still lands before it's due, or nil if there's no room left.
+    // Normal reminder day already passed: next 6pm before it's due, or nil
     func lateReminderDate(before dueDate: Date) -> Date? {
         let calendar = Calendar.current
         let now = Date()
@@ -69,9 +59,7 @@ class NotificationService {
             candidate = tomorrow
         }
 
-        // Even the next 6pm is past the deadline — added at 7pm, due 9am tomorrow.
-        // Give them an hour's notice instead of nothing at all. Not 5 minutes: that
-        // fires while the phone is still in their hand.
+        // Next 6pm is past the deadline, so an hour from now instead
         if candidate >= dueDate {
             guard let soon = calendar.date(byAdding: .hour, value: 1, to: now) else {
                 return nil
@@ -87,11 +75,9 @@ class NotificationService {
         return candidate
     }
 
-    // Books one reminder for an assignment, at 6pm the right number of days before.
-    // Uses the assignment's id so the reminder can be cancelled later.
+    // One reminder at 6pm, a few days before. Id = assignment id so it can be cancelled.
     func scheduleReminder(for assignment: Assignment) {
-        // The scan's own number when it gave one, otherwise the ladder by type.
-        // Range-checked because a 0 or a negative would land the reminder past the due date.
+        // The scan's number if it's 1–30, otherwise the default by type
         var leadDays = defaultLeadDays(for: assignment.type)
         if let scannedLeadDays = assignment.leadDays, scannedLeadDays >= 1, scannedLeadDays <= 30 {
             leadDays = scannedLeadDays
@@ -99,15 +85,13 @@ class NotificationService {
 
         let calendar = Calendar.current
 
-        // Wind back from the due date, then pin it to 6pm — a lot of assignments
-        // have no real time set and show as midnight, which is useless to notify at.
+        // Pinned to 6pm, a lot of due dates have no time and show as midnight
         guard let remindDay = calendar.date(byAdding: .day, value: -leadDays, to: assignment.dueDate),
               var fireDate = calendar.date(bySettingHour: 18, minute: 0, second: 0, of: remindDay) else {
             return
         }
 
-        // Added late, so the normal reminder day is behind us. Take the next 6pm
-        // that still beats the due date rather than booking nothing at all.
+        // Added late, so take the next 6pm that still beats the due date
         if fireDate < Date() {
             guard let lateDate = lateReminderDate(before: assignment.dueDate) else {
                 return
@@ -115,8 +99,7 @@ class NotificationService {
             fireDate = lateDate
         }
 
-        // Count from when it actually fires, not from leadDays — a late reminder
-        // goes out tonight and would otherwise still claim "due in 7 days".
+        // Count from when it fires, so a late reminder doesn't say "due in 7 days"
         let fireDay = calendar.startOfDay(for: fireDate)
         let dueDay = calendar.startOfDay(for: assignment.dueDate)
         let daysLeft = calendar.dateComponents([.day], from: fireDay, to: dueDay).day ?? leadDays
@@ -129,8 +112,7 @@ class NotificationService {
             dueText = "due today"
         }
 
-        // The code, not the name — shorter, so the detail still fits the banner.
-        // "N/A" is what the scan writes when the syllabus gave no code.
+        // Code is shorter than the name. "N/A" means the syllabus had no code.
         var courseLabel = "Sylly"
         if let course = assignment.course {
             if course.code == "N/A" || course.code.isEmpty {
@@ -140,8 +122,7 @@ class NotificationService {
             }
         }
 
-        // "BIO 101 · Chapters 1-6 · due in 7 days", dropping the middle piece
-        // when the scan didn't find anything worth adding.
+        // "BIO 101 · Chapters 1-6 · due in 7 days", middle part only if there is one
         var bodyParts = [courseLabel]
         if let detail = assignment.detail {
             bodyParts.append(detail)
@@ -165,20 +146,156 @@ class NotificationService {
         UNUserNotificationCenter.current().add(request)
     }
 
+    // Sunday Review: the week's unfinished work, exams first, then quizzes, then the rest.
+    func weekAssignments(after sunday: Date, from assignments: [Assignment]) -> [Assignment] {
+        let calendar = Calendar.current
+
+        // The week is Monday 12am up to (not including) the next Monday 12am
+        let sundayStart = calendar.startOfDay(for: sunday)
+        guard let monday = calendar.date(byAdding: .day, value: 1, to: sundayStart),
+              let nextMonday = calendar.date(byAdding: .day, value: 8, to: sundayStart) else {
+            return []
+        }
+
+        // Soonest first, so each group below stays in date order
+        let byDate = assignments.sorted { $0.dueDate < $1.dueDate }
+
+        var exams: [Assignment] = []
+        var quizzes: [Assignment] = []
+        var others: [Assignment] = []
+
+        for assignment in byDate {
+            if assignment.isCompleted {
+                continue
+            }
+            if assignment.dueDate < monday || assignment.dueDate >= nextMonday {
+                continue
+            }
+
+            let type = assignment.type.lowercased()
+            if type == "exam" {
+                exams.append(assignment)
+            } else if type == "quiz" {
+                quizzes.append(assignment)
+            } else {
+                others.append(assignment)
+            }
+        }
+
+        return exams + quizzes + others
+    }
+
+    // Notification only, so each item fits on one line: "Introduction to Sociology" → "Sociology"
+    private func shortCourseName(_ name: String) -> String {
+        var short = name
+
+        // Drop the opening words
+        let prefixes = ["introduction to ", "intro to ", "principles of ", "fundamentals of ", "foundations of "]
+        for prefix in prefixes {
+            if short.lowercased().hasPrefix(prefix) && short.count > prefix.count {
+                short = String(short.dropFirst(prefix.count))
+                break
+            }
+        }
+
+        // "Human Anatomy and Physiology" → "Human Anatomy"
+        let cuts = [" and ", " & ", ":"]
+        for cut in cuts {
+            if let range = short.range(of: cut), range.lowerBound != short.startIndex {
+                short = String(short[..<range.lowerBound])
+            }
+        }
+
+        // Still too long, cut it off
+        if short.count > 18 {
+            short = String(short.prefix(17)).trimmingCharacters(in: .whitespaces) + "…"
+        }
+
+        return short
+    }
+
+    // Short class name, or the title if the assignment has no class.
+    private func reviewCourseName(for item: Assignment) -> String {
+        if let course = item.course {
+            return shortCourseName(course.name)
+        }
+        return item.title
+    }
+
+    // Up to 3 items, then "+ N more" (lock screen shows 4 lines). Nil on a quiet week.
+    func sundayReviewBody(for items: [Assignment]) -> String? {
+        if items.isEmpty {
+            return nil
+        }
+
+        var lines: [String] = []
+
+        // Short weekday name, e.g. "Thu"
+        let dayFormatter = DateFormatter()
+        dayFormatter.dateFormat = "EEE"
+
+        for item in items.prefix(3) {
+            let day = dayFormatter.string(from: item.dueDate)
+            lines.append("\(reviewCourseName(for: item)) · \(item.type.capitalized) \(day)")      // "Sociology · Exam Thu"
+        }
+
+        if items.count > 3 {
+            lines.append("+ \(items.count - 3) more")
+        }
+
+        return lines.joined(separator: "\n")
+    }
+
+    // Books the Sunday Review for the next 4 Sundays at 6pm, skipping quiet weeks.
+    func scheduleSundayReviews(from assignments: [Assignment]) {
+        let calendar = Calendar.current
+
+        // Next Sunday 6pm (weekday 1 = Sunday)
+        let sundaySixPM = DateComponents(hour: 18, minute: 0, weekday: 1)
+        guard let firstSunday = calendar.nextDate(after: Date(), matching: sundaySixPM, matchingPolicy: .nextTime) else {
+            return
+        }
+
+        for week in 0..<4 {
+            guard let sunday = calendar.date(byAdding: .day, value: week * 7, to: firstSunday) else {
+                continue
+            }
+
+            let items = weekAssignments(after: sunday, from: assignments)
+
+            // Quiet week, no notification
+            guard let body = sundayReviewBody(for: items) else {
+                continue
+            }
+
+            let content = UNMutableNotificationContent()
+            content.title = "Sunday Review"
+            content.body = body
+            content.sound = .default
+
+            let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: sunday)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+
+            let request = UNNotificationRequest(
+                identifier: "sunday-review-\(week)",
+                content: content,
+                trigger: trigger
+            )
+
+            UNUserNotificationCenter.current().add(request)
+        }
+    }
+
     // Wipes every pending reminder.
     func cancelAll() {
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
     }
 
-    // Throws away every reminder and rebuilds them from what's actually saved.
-    // Call this after anything that changes an assignment — added, edited,
-    // completed, deleted. Rebuilding is cheap and local, and it means the
-    // reminders can never drift out of step with the database.
+    // Wipes and rebuilds every reminder. Call after any assignment change.
     func refreshAll(context: ModelContext) {
         let request = FetchDescriptor<Assignment>()
 
-        // Read before wiping — cancelling first meant a failed read left zero
-        // reminders and nothing to rebuild them from.
+        // Read before wiping, so a failed read doesn't leave zero reminders
         guard let assignments = try? context.fetch(request) else {
             print("Couldn't read assignments — leaving the existing reminders alone")
             return
@@ -187,11 +304,20 @@ class NotificationService {
         cancelAll()
 
         for assignment in assignments {
-            // Ticked off already — nothing to remind about
             if assignment.isCompleted {
                 continue
             }
             scheduleReminder(for: assignment)
+        }
+
+        // Settings' Sunday Review switch. Never touched counts as on.
+        var sundayReviewOn = true
+        if let saved = UserDefaults.standard.object(forKey: "sundayReviewOn") as? Bool {
+            sundayReviewOn = saved
+        }
+
+        if sundayReviewOn {
+            scheduleSundayReviews(from: assignments)
         }
     }
 

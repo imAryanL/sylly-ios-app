@@ -116,21 +116,7 @@ struct FilledHomeView: View {
                                 .foregroundColor(.white)
                                 .frame(maxWidth: .infinity)
                                 .padding()
-                                // Same layout as the button on the empty screen.
-                                .background(
-                                    ZStack {
-                                        AppColors.primary
-                                        LinearGradient(
-                                            stops: [
-                                                .init(color: Color.white.opacity(0.14), location: 0.0),
-                                                .init(color: Color.clear, location: 0.75),
-                                                .init(color: Color.black.opacity(0.12), location: 1.0)
-                                            ],
-                                            startPoint: .top,
-                                            endPoint: .bottom
-                                        )
-                                    }
-                                )
+                                .background(AppColors.primary)
                                 .clipShape(Capsule())
 
                     }

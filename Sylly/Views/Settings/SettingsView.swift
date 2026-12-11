@@ -32,6 +32,8 @@ struct SettingsView: View {
     // Set by ContentView's refresh when Canvas rejects the link
     @AppStorage("canvasLinkBroken") private var canvasLinkBroken = false
 
+    // Sunday Review on/off, read by NotificationService.refreshAll
+    @AppStorage("sundayReviewOn") private var sundayReviewOn = true
 
     // MARK: - Body
     var body: some View {
@@ -45,7 +47,7 @@ struct SettingsView: View {
                     // Calendar export — shows current permission status
                     NavigationLink(destination: CalendarPickerView()) {
                         HStack {
-                            SettingsIcon(icon: "calendar", color: .blue)
+                            SettingsIcon(icon: "calendar", color: AppColors.primary)
                             Text("Calendar")
                             Spacer()
                             Text(CalendarService.shared.isAuthorized ? "Enabled" : "Off")
@@ -62,7 +64,7 @@ struct SettingsView: View {
                         }
                     } label: {
                         HStack {
-                            SettingsIcon(icon: "bell.fill", color: .red)
+                            SettingsIcon(icon: "bell.fill", color: AppColors.primary)
                             Text("Reminders")
                                 .foregroundColor(.primary)
                             Spacer()
@@ -74,9 +76,28 @@ struct SettingsView: View {
                         }
                     }
 
+                    // Sunday Review notification. Rebooks right away when flipped. No Pro lock yet.
+                    Toggle(isOn: $sundayReviewOn) {
+                        HStack {
+                            SettingsIcon(icon: "calendar.badge.clock", color: AppColors.primary)
+                            Text("Sunday Review")
+                            Text("PRO")
+                                .font(.caption2.weight(.bold))
+                                .foregroundColor(AppColors.primary)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 2)
+                                .background(AppColors.primary.opacity(0.15))
+                                .cornerRadius(8)
+                        }
+                    }
+                    .tint(AppColors.primary)
+                    .onChange(of: sundayReviewOn) {
+                        NotificationService.shared.refreshAll(context: modelContext)
+                    }
+
                     // Canvas import. No Pro lock yet, the paywall doesn't exist.
                     HStack {
-                        SettingsIcon(icon: "graduationcap.fill", color: .orange)
+                        SettingsIcon(icon: "graduationcap.fill", color: AppColors.primary)
                         VStack(alignment: .leading, spacing: 2) {
                             HStack {
                                 Text("Canvas")
@@ -116,7 +137,7 @@ struct SettingsView: View {
                     if AppConfig.isOnAppStore {
                         Button(action: openAppStore) {
                             HStack {
-                                SettingsIcon(icon: "star.fill", color: .yellow)
+                                SettingsIcon(icon: "star.fill", color: AppColors.primary)
                                 Text("Rate Sylly")
                                     .foregroundColor(.primary)
                                 Spacer()
@@ -130,7 +151,7 @@ struct SettingsView: View {
                     // Help & Feedback button - opens email
                     Button(action: openEmail) {
                         HStack {
-                            SettingsIcon(icon: "questionmark", color: .green)
+                            SettingsIcon(icon: "questionmark", color: AppColors.primary)
                             Text("Help & Feedback")
                                 .foregroundColor(.primary)
                             Spacer()
@@ -143,7 +164,7 @@ struct SettingsView: View {
                     // Privacy Policy button - opens webpage
                     Button(action: openPrivacyPolicy) {
                         HStack {
-                            SettingsIcon(icon: "lock.fill", color: .purple)
+                            SettingsIcon(icon: "lock.fill", color: AppColors.primary)
                             Text("Privacy Policy")
                                 .foregroundColor(.primary)
                             Spacer()
@@ -160,7 +181,7 @@ struct SettingsView: View {
                         showAboutSheet = true
                     }) {
                         HStack {
-                            SettingsIcon(icon: "info.circle.fill", color: .indigo)
+                            SettingsIcon(icon: "info.circle.fill", color: AppColors.primary)
                             Text("About Sylly")
                                 .foregroundColor(.primary)
                             Spacer()

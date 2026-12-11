@@ -155,21 +155,7 @@ struct ReviewView: View {
                         .foregroundColor(.white)
                         .frame(maxWidth: .infinity)
                         .padding()
-                        // Same treatment as the scan button on Home.
-                        .background(
-                            ZStack {
-                                (selectedCount > 0 ? AppColors.primary : Color.gray)
-                                LinearGradient(
-                                    stops: [
-                                        .init(color: Color.white.opacity(0.14), location: 0.0),
-                                        .init(color: Color.clear, location: 0.75),
-                                        .init(color: Color.black.opacity(0.12), location: 1.0)
-                                    ],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            }
-                        )
+                        .background(selectedCount > 0 ? AppColors.primary : Color.gray)
                         .clipShape(Capsule())
                 }
                 .disabled(selectedCount == 0)

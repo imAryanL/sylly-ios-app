@@ -65,20 +65,7 @@ struct SuccessView: View {
                     .font(.system(size: 52))
                     .foregroundColor(.white)
                     .frame(width: 116, height: 116)
-                    .background(
-                        ZStack {
-                            AppColors.color(from: course.color)
-                            LinearGradient(
-                                stops: [
-                                    .init(color: Color.white.opacity(0.22), location: 0.0),
-                                    .init(color: Color.clear, location: 0.7),
-                                    .init(color: Color.black.opacity(0.12), location: 1.0)
-                                ],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        }
-                    )
+                    .background(AppColors.color(from: course.color))
                     .cornerRadius(26)
 
                 ZStack {
@@ -136,21 +123,7 @@ struct SuccessView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding()
-                // Same treatment as the scan button on Home.
-                .background(
-                    ZStack {
-                        calendarState.buttonColor
-                        LinearGradient(
-                            stops: [
-                                .init(color: Color.white.opacity(0.14), location: 0.0),
-                                .init(color: Color.clear, location: 0.75),
-                                .init(color: Color.black.opacity(0.12), location: 1.0)
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    }
-                )
+                .background(calendarState.buttonColor)
                 .clipShape(Capsule())
             }
             .disabled(calendarState == .loading || calendarState == .done)
