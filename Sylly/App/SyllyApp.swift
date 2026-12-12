@@ -2,6 +2,7 @@
 //  SyllyApp.swift
 //  Sylly
 //
+//  Where the app starts: shows the splash, then ContentView, and sets up the database.
 //
 
 import SwiftUI
@@ -13,6 +14,15 @@ struct SyllyApp: App {
 
     // Tracks whether the splash screen animation is done
     @State private var splashFinished = false
+
+    // The database. .none keeps it in the app's own folder, where it's always been.
+    // Without it, the App Group makes SwiftData move it to the shared folder.
+    let container: ModelContainer
+
+    init() {
+        let config = ModelConfiguration(groupContainer: .none)
+        container = try! ModelContainer(for: Course.self, Assignment.self, configurations: config)
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -30,6 +40,6 @@ struct SyllyApp: App {
         }
         // This creates the real database for Courses and Assignments
         // It saves data permanently so it doesn't disappear
-        .modelContainer(for: [Course.self, Assignment.self])
+        .modelContainer(container)
     }
 }

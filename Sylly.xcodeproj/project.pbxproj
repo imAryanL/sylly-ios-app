@@ -23,11 +23,19 @@
 		926603782F29495D006D0863 /* EmptyScheduleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 926603772F29495D006D0863 /* EmptyScheduleView.swift */; };
 		928A79E82F29FCB6008AE582 /* CourseDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 928A79E72F29FCB6008AE582 /* CourseDetailView.swift */; };
 		92958C892F4AD1F000C12F6D /* AddAssignmentSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92958C882F4AD1F000C12F6D /* AddAssignmentSheet.swift */; };
+		929B182930CCCE4900D42746 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 929B182830CCCE4900D42746 /* WidgetKit.framework */; };
+		929B182B30CCCE4900D42746 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 929B182A30CCCE4900D42746 /* SwiftUI.framework */; };
+		929B183630CCCE4A00D42746 /* SyllyWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 929B182630CCCE4900D42746 /* SyllyWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		929BB2092F4C2FF000C2EFB6 /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 929BB2082F4C2FF000C2EFB6 /* AboutView.swift */; };
 		92A1DB2F2F2823D20009D82F /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A1DB2E2F2823D20009D82F /* HomeView.swift */; };
 		92A1DB332F28373F0009D82F /* EmptyHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A1DB322F28373F0009D82F /* EmptyHomeView.swift */; };
 		92A1DB352F283C430009D82F /* CourseCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A1DB342F283C430009D82F /* CourseCard.swift */; };
 		92BEED682F491F9900866AE0 /* CalendarService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92BEED672F491F9900866AE0 /* CalendarService.swift */; };
+		92C4A0022F60000100CA0001 /* CanvasService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92C4A0012F60000100CA0001 /* CanvasService.swift */; };
+		92C4A0042F60000100CA0001 /* CanvasConnectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92C4A0032F60000100CA0001 /* CanvasConnectView.swift */; };
+		92C4A0062F60000100CA0001 /* CanvasMatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92C4A0052F60000100CA0001 /* CanvasMatchView.swift */; };
+		92C4A0082F60000100CA0001 /* CanvasDoneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92C4A0072F60000100CA0001 /* CanvasDoneView.swift */; };
+		92C4A00A2F60000100CA0001 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92C4A0092F60000100CA0001 /* WidgetSnapshot.swift */; };
 		92DB6FF82F2DA12C008C8FDE /* ScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92DB6FF72F2DA12C008C8FDE /* ScannerView.swift */; };
 		92DB6FFA2F2DA526008C8FDE /* LoadingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92DB6FF92F2DA526008C8FDE /* LoadingView.swift */; };
 		92DB6FFC2F2DBC5B008C8FDE /* ReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92DB6FFB2F2DBC5B008C8FDE /* ReviewView.swift */; };
@@ -35,10 +43,6 @@
 		92DB70042F2DC798008C8FDE /* EditCourseSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92DB70032F2DC798008C8FDE /* EditCourseSheet.swift */; };
 		92DB70062F2DC7CB008C8FDE /* EditAssignmentSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92DB70052F2DC7CB008C8FDE /* EditAssignmentSheet.swift */; };
 		92DF49EE2F31998E00AC2350 /* ClaudeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92DF49ED2F31998E00AC2350 /* ClaudeService.swift */; };
-		92C4A0022F60000100CA0001 /* CanvasService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92C4A0012F60000100CA0001 /* CanvasService.swift */; };
-		92C4A0042F60000100CA0001 /* CanvasConnectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92C4A0032F60000100CA0001 /* CanvasConnectView.swift */; };
-		92C4A0062F60000100CA0001 /* CanvasMatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92C4A0052F60000100CA0001 /* CanvasMatchView.swift */; };
-		92C4A0082F60000100CA0001 /* CanvasDoneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92C4A0072F60000100CA0001 /* CanvasDoneView.swift */; };
 		92F1E50B2F2ADFD100A14A6D /* AssignmentListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92F1E50A2F2ADFD100A14A6D /* AssignmentListView.swift */; };
 		92F1E50D2F2AF8F900A14A6D /* AssignmentDetailRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92F1E50C2F2AF8F900A14A6D /* AssignmentDetailRow.swift */; };
 		92F1E50F2F2AFBA700A14A6D /* EmptyCourseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92F1E50E2F2AFBA700A14A6D /* EmptyCourseView.swift */; };
@@ -48,6 +52,30 @@
 		92F9A13D304548FA0008CD2C /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92F9A13C304548FA0008CD2C /* NotificationService.swift */; };
 		92FA7A142F4D2F3000A4B2E6 /* SplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92FA7A132F4D2F3000A4B2E6 /* SplashView.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		929B183430CCCE4A00D42746 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 92131A8D2F25BBE400276418 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 929B182530CCCE4900D42746;
+			remoteInfo = SyllyWidgetExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		929B183730CCCE4A00D42746 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				929B183630CCCE4A00D42746 /* SyllyWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		92131A952F25BBE400276418 /* Sylly.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sylly.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -67,11 +95,22 @@
 		926603772F29495D006D0863 /* EmptyScheduleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyScheduleView.swift; sourceTree = "<group>"; };
 		928A79E72F29FCB6008AE582 /* CourseDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseDetailView.swift; sourceTree = "<group>"; };
 		92958C882F4AD1F000C12F6D /* AddAssignmentSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddAssignmentSheet.swift; sourceTree = "<group>"; };
+		929B182030CCCAA800D42746 /* SyllyRelease.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SyllyRelease.entitlements; sourceTree = "<group>"; };
+		929B182130CCCBD500D42746 /* Sylly.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Sylly.entitlements; sourceTree = "<group>"; };
+		929B182630CCCE4900D42746 /* SyllyWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SyllyWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		929B182830CCCE4900D42746 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		929B182A30CCCE4900D42746 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		929B183C30CCCFE100D42746 /* SyllyWidgetExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SyllyWidgetExtension.entitlements; sourceTree = "<group>"; };
 		929BB2082F4C2FF000C2EFB6 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		92A1DB2E2F2823D20009D82F /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		92A1DB322F28373F0009D82F /* EmptyHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyHomeView.swift; sourceTree = "<group>"; };
 		92A1DB342F283C430009D82F /* CourseCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseCard.swift; sourceTree = "<group>"; };
 		92BEED672F491F9900866AE0 /* CalendarService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarService.swift; sourceTree = "<group>"; };
+		92C4A0012F60000100CA0001 /* CanvasService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasService.swift; sourceTree = "<group>"; };
+		92C4A0032F60000100CA0001 /* CanvasConnectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasConnectView.swift; sourceTree = "<group>"; };
+		92C4A0052F60000100CA0001 /* CanvasMatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasMatchView.swift; sourceTree = "<group>"; };
+		92C4A0072F60000100CA0001 /* CanvasDoneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasDoneView.swift; sourceTree = "<group>"; };
+		92C4A0092F60000100CA0001 /* WidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshot.swift; sourceTree = "<group>"; };
 		92DB6FF72F2DA12C008C8FDE /* ScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScannerView.swift; sourceTree = "<group>"; };
 		92DB6FF92F2DA526008C8FDE /* LoadingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoadingView.swift; sourceTree = "<group>"; };
 		92DB6FFB2F2DBC5B008C8FDE /* ReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewView.swift; sourceTree = "<group>"; };
@@ -79,10 +118,6 @@
 		92DB70032F2DC798008C8FDE /* EditCourseSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditCourseSheet.swift; sourceTree = "<group>"; };
 		92DB70052F2DC7CB008C8FDE /* EditAssignmentSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditAssignmentSheet.swift; sourceTree = "<group>"; };
 		92DF49ED2F31998E00AC2350 /* ClaudeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeService.swift; sourceTree = "<group>"; };
-		92C4A0012F60000100CA0001 /* CanvasService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasService.swift; sourceTree = "<group>"; };
-		92C4A0032F60000100CA0001 /* CanvasConnectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasConnectView.swift; sourceTree = "<group>"; };
-		92C4A0052F60000100CA0001 /* CanvasMatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasMatchView.swift; sourceTree = "<group>"; };
-		92C4A0072F60000100CA0001 /* CanvasDoneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasDoneView.swift; sourceTree = "<group>"; };
 		92F1E50A2F2ADFD100A14A6D /* AssignmentListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssignmentListView.swift; sourceTree = "<group>"; };
 		92F1E50C2F2AF8F900A14A6D /* AssignmentDetailRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssignmentDetailRow.swift; sourceTree = "<group>"; };
 		92F1E50E2F2AFBA700A14A6D /* EmptyCourseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyCourseView.swift; sourceTree = "<group>"; };
@@ -95,11 +130,41 @@
 		92FA7A132F4D2F3000A4B2E6 /* SplashView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplashView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		929B183A30CCCE4A00D42746 /* Exceptions for "SyllyWidget" folder in "SyllyWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 929B182530CCCE4900D42746 /* SyllyWidgetExtension */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		929B182C30CCCE4900D42746 /* SyllyWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				929B183A30CCCE4A00D42746 /* Exceptions for "SyllyWidget" folder in "SyllyWidgetExtension" target */,
+			);
+			path = SyllyWidget;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
 /* Begin PBXFrameworksBuildPhase section */
 		92131A922F25BBE400276418 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		929B182330CCCE4900D42746 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				929B182B30CCCE4900D42746 /* SwiftUI.framework in Frameworks */,
+				929B182930CCCE4900D42746 /* WidgetKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -109,8 +174,11 @@
 		92131A8C2F25BBE400276418 = {
 			isa = PBXGroup;
 			children = (
+				929B183C30CCCFE100D42746 /* SyllyWidgetExtension.entitlements */,
 				92F563002F3FD87D00EC8539 /* Secrets.xcconfig */,
 				92131AAD2F25F08C00276418 /* Sylly */,
+				929B182C30CCCE4900D42746 /* SyllyWidget */,
+				929B182730CCCE4900D42746 /* Frameworks */,
 				92131A962F25BBE400276418 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -119,6 +187,7 @@
 			isa = PBXGroup;
 			children = (
 				92131A952F25BBE400276418 /* Sylly.app */,
+				929B182630CCCE4900D42746 /* SyllyWidgetExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -126,10 +195,11 @@
 		92131AAD2F25F08C00276418 /* Sylly */ = {
 			isa = PBXGroup;
 			children = (
+				929B182130CCCBD500D42746 /* Sylly.entitlements */,
+				929B182030CCCAA800D42746 /* SyllyRelease.entitlements */,
 				92F563012F3FD96A00EC8539 /* Info.plist */,
 				92131AB82F25F76A00276418 /* Resources */,
 				92131AB72F25F18700276418 /* Utilities   */,
-				92131AB62F25F17A00276418 /* Components */,
 				92131AB52F25F16E00276418 /* Services */,
 				92131AB42F25F16800276418 /* Views */,
 				92131AB32F25F12F00276418 /* Models */,
@@ -178,15 +248,9 @@
 				92232DF12F307E5D00566758 /* ScannerService.swift */,
 				92DF49ED2F31998E00AC2350 /* ClaudeService.swift */,
 				92C4A0012F60000100CA0001 /* CanvasService.swift */,
+				92C4A0092F60000100CA0001 /* WidgetSnapshot.swift */,
 			);
 			path = Services;
-			sourceTree = "<group>";
-		};
-		92131AB62F25F17A00276418 /* Components */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			path = Components;
 			sourceTree = "<group>";
 		};
 		92131AB72F25F18700276418 /* Utilities   */ = {
@@ -275,6 +339,15 @@
 			path = Settings;
 			sourceTree = "<group>";
 		};
+		929B182730CCCE4900D42746 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				929B182830CCCE4900D42746 /* WidgetKit.framework */,
+				929B182A30CCCE4900D42746 /* SwiftUI.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -285,10 +358,12 @@
 				92131A912F25BBE400276418 /* Sources */,
 				92131A922F25BBE400276418 /* Frameworks */,
 				92131A932F25BBE400276418 /* Resources */,
+				929B183730CCCE4A00D42746 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				929B183530CCCE4A00D42746 /* PBXTargetDependency */,
 			);
 			name = Sylly;
 			packageProductDependencies = (
@@ -297,6 +372,28 @@
 			productReference = 92131A952F25BBE400276418 /* Sylly.app */;
 			productType = "com.apple.product-type.application";
 		};
+		929B182530CCCE4900D42746 /* SyllyWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 929B183B30CCCE4A00D42746 /* Build configuration list for PBXNativeTarget "SyllyWidgetExtension" */;
+			buildPhases = (
+				929B182230CCCE4900D42746 /* Sources */,
+				929B182330CCCE4900D42746 /* Frameworks */,
+				929B182430CCCE4900D42746 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				929B182C30CCCE4900D42746 /* SyllyWidget */,
+			);
+			name = SyllyWidgetExtension;
+			packageProductDependencies = (
+			);
+			productName = SyllyWidgetExtension;
+			productReference = 929B182630CCCE4900D42746 /* SyllyWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -304,11 +401,14 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 2610;
+				LastSwiftUpdateCheck = 2700;
 				LastUpgradeCheck = 2610;
 				TargetAttributes = {
 					92131A942F25BBE400276418 = {
 						CreatedOnToolsVersion = 26.1;
+					};
+					929B182530CCCE4900D42746 = {
+						CreatedOnToolsVersion = 27.0;
 					};
 				};
 			};
@@ -327,6 +427,7 @@
 			projectRoot = "";
 			targets = (
 				92131A942F25BBE400276418 /* Sylly */,
+				929B182530CCCE4900D42746 /* SyllyWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -337,6 +438,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				92131AAE2F25F08C00276418 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		929B182430CCCE4900D42746 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -368,6 +476,7 @@
 				92DB6FF82F2DA12C008C8FDE /* ScannerView.swift in Sources */,
 				92DF49EE2F31998E00AC2350 /* ClaudeService.swift in Sources */,
 				92C4A0022F60000100CA0001 /* CanvasService.swift in Sources */,
+				92C4A00A2F60000100CA0001 /* WidgetSnapshot.swift in Sources */,
 				92C4A0042F60000100CA0001 /* CanvasConnectView.swift in Sources */,
 				92C4A0062F60000100CA0001 /* CanvasMatchView.swift in Sources */,
 				92C4A0082F60000100CA0001 /* CanvasDoneView.swift in Sources */,
@@ -389,7 +498,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		929B182230CCCE4900D42746 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		929B183530CCCE4A00D42746 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 929B182530CCCE4900D42746 /* SyllyWidgetExtension */;
+			targetProxy = 929B183430CCCE4A00D42746 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		92131A9E2F25BBE500276418 /* Debug */ = {
@@ -519,8 +643,9 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Sylly/Sylly.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = 2PS662V7G3;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -540,9 +665,10 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.6;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aryan.Sylly;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -563,8 +689,9 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Sylly/SyllyRelease.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = 2PS662V7G3;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -584,9 +711,10 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.6;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aryan.Sylly;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -598,6 +726,72 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		929B183830CCCE4A00D42746 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = SyllyWidgetExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 12;
+				DEVELOPMENT_TEAM = 2PS662V7G3;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SyllyWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = SyllyWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aryan.Sylly.SyllyWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		929B183930CCCE4A00D42746 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = SyllyWidgetExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 12;
+				DEVELOPMENT_TEAM = 2PS662V7G3;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SyllyWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = SyllyWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aryan.Sylly.SyllyWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -618,6 +812,15 @@
 			buildConfigurations = (
 				92131AA12F25BBE500276418 /* Debug */,
 				92131AA22F25BBE500276418 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		929B183B30CCCE4A00D42746 /* Build configuration list for PBXNativeTarget "SyllyWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				929B183830CCCE4A00D42746 /* Debug */,
+				929B183930CCCE4A00D42746 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

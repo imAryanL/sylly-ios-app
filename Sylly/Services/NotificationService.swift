@@ -185,8 +185,8 @@ class NotificationService {
         return exams + quizzes + others
     }
 
-    // Notification only, so each item fits on one line: "Introduction to Sociology" → "Sociology"
-    private func shortCourseName(_ name: String) -> String {
+    // So each item fits on one line: "Introduction to Sociology" → "Sociology". Also used by the widget.
+    func shortCourseName(_ name: String) -> String {
         var short = name
 
         // Drop the opening words
@@ -319,6 +319,9 @@ class NotificationService {
         if sundayReviewOn {
             scheduleSundayReviews(from: assignments)
         }
+
+        // Keep the Up Next widget in step with every change
+        WidgetSnapshot.shared.saveWidgetSnapshot(from: assignments)
     }
 
 }

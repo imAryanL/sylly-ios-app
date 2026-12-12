@@ -1,0 +1,320 @@
+//
+//  SyllyWidget.swift
+//  SyllyWidget
+//
+//  Created by aryan on 12/11/26.
+//
+
+import WidgetKit
+import SwiftUI
+
+// Copy of WidgetItem in the app's WidgetSnapshot.swift. Keep the two the same.
+struct WidgetItem: Codable {
+    let title: String
+    let courseName: String
+    let colorName: String
+    let dueDate: Date
+}
+
+// Reads the list the app saved in the shared App Group storage
+func loadItems() -> [WidgetItem] {
+    let shared = UserDefaults(suiteName: "group.com.aryan.Sylly")
+
+    guard let data = shared?.data(forKey: "upNextItems") else {
+        return []   // the app hasn't saved anything yet
+    }
+
+    guard let items = try? JSONDecoder().decode([WidgetItem].self, from: data) else {
+        return []
+    }
+
+    return items
+}
+
+// Drops anything due before that day
+func itemsStillDue(_ items: [WidgetItem], on day: Date) -> [WidgetItem] {
+    var stillDue: [WidgetItem] = []
+    for item in items {
+        if item.dueDate >= day {
+            stillDue.append(item)
+        }
+    }
+    return stillDue
+}
+
+struct Provider: TimelineProvider {
+    func placeholder(in context: Context) -> SimpleEntry {
+        SimpleEntry(date: Date(), items: [])
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (SimpleEntry) -> ()) {
+        let today = Calendar.current.startOfDay(for: Date())
+        let entry = SimpleEntry(date: Date(), items: itemsStillDue(loadItems(), on: today))
+        completion(entry)
+    }
+
+    // Now, then one entry at each of the next 7 midnights, so "Tomorrow" turns into "Today" on its own
+    func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> ()) {
+        let allItems = loadItems()
+        let today = Calendar.current.startOfDay(for: Date())
+        var entries: [SimpleEntry] = []
+
+        // Right now
+        let nowEntry = SimpleEntry(date: Date(), items: itemsStillDue(allItems, on: today))
+        entries.append(nowEntry)
+
+        // Each of the next 7 midnights
+        for dayOffset in 1...7 {
+            guard let midnight = Calendar.current.date(byAdding: .day, value: dayOffset, to: today) else {
+                continue
+            }
+            let entry = SimpleEntry(date: midnight, items: itemsStillDue(allItems, on: midnight))
+            entries.append(entry)
+        }
+
+        // After the last midnight, iOS asks for a new timeline
+        let timeline = Timeline(entries: entries, policy: .atEnd)
+        completion(timeline)
+    }
+
+//    func relevances() async -> WidgetRelevances<Void> {
+//        // Generate a list containing the contexts this widget is relevant in.
+//    }
+}
+
+struct SimpleEntry: TimelineEntry {
+    let date: Date
+    let items: [WidgetItem]
+}
+
+// The widget can't see the app's asset colors, so the course colors live here too
+func courseColor(_ name: String) -> Color {
+    switch name.lowercased() {
+    case "red": return .red
+    case "green": return .green
+    case "orange": return .orange
+    case "blue": return Color(red: 0x05 / 255, green: 0x42 / 255, blue: 0x93 / 255)
+    case "pink": return Color(red: 0xFF / 255, green: 0xA3 / 255, blue: 0xDE / 255)
+    case "purple": return Color(red: 0x66 / 255, green: 0x33 / 255, blue: 0x99 / 255)
+    case "yellow": return .yellow
+    case "black": return .black
+    case "gray": return .gray
+    default: return Color(red: 0x6C / 255, green: 0xB3 / 255, blue: 0xD6 / 255)   // BrandPrimary
+    }
+}
+
+// Whole days from the entry's day to the due day. 0 = today, 1 = tomorrow.
+func daysUntil(_ dueDate: Date, from day: Date) -> Int {
+    let calendar = Calendar.current
+    let start = calendar.startOfDay(for: day)
+    let end = calendar.startOfDay(for: dueDate)
+    return calendar.dateComponents([.day], from: start, to: end).day ?? 0
+}
+
+// "Today", "Tomorrow", "Wed", or "Dec 18"
+func dayLabel(_ dueDate: Date, from day: Date) -> String {
+    let days = daysUntil(dueDate, from: day)
+    let formatter = DateFormatter()
+
+    if days == 0 {
+        return "Today"
+    } else if days == 1 {
+        return "Tomorrow"
+    } else if days < 7 {
+        formatter.dateFormat = "EEE"
+    } else {
+        formatter.dateFormat = "MMM d"
+    }
+    return formatter.string(from: dueDate)
+}
+
+// Same rule as the app's cards: red within 2 days, orange within a week
+func urgencyColor(_ dueDate: Date, from day: Date) -> Color {
+    let days = daysUntil(dueDate, from: day)
+
+    if days <= 2 {
+        return .red
+    } else if days <= 7 {
+        return .orange
+    } else {
+        return .gray
+    }
+}
+
+struct SmallWidgetView: View {
+    var entry: SimpleEntry
+
+    // Everything after the first item that's due in the next 7 days
+    var moreThisWeek: Int {
+        var count = 0
+        for item in entry.items.dropFirst() {
+            if daysUntil(item.dueDate, from: entry.date) < 7 {
+                count += 1
+            }
+        }
+        return count
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("UP NEXT")
+                .font(.system(size: 11, weight: .bold))
+                .kerning(0.6)
+                .foregroundStyle(Color(red: 0x2A / 255, green: 0x72 / 255, blue: 0x99 / 255))
+
+            if let first = entry.items.first {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(courseColor(first.colorName))
+                        .frame(width: 8, height: 8)
+                    Text(first.courseName)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                .padding(.top, 12)
+
+                Text(first.title)
+                    .font(.system(size: 20, weight: .bold))
+                    .lineLimit(2)
+                    .padding(.top, 4)
+
+                Text(dayLabel(first.dueDate, from: entry.date))
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(urgencyColor(first.dueDate, from: entry.date))
+                    .padding(.top, 3)
+
+                Spacer(minLength: 0)
+
+                if moreThisWeek > 0 {
+                    Text("+\(moreThisWeek) more this week")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                // Placeholder until the quiet-week design is built
+                Spacer(minLength: 0)
+                Text("Nothing due")
+                    .font(.system(size: 15, weight: .bold))
+                Spacer(minLength: 0)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+}
+
+// One line in the medium widget: dot, title, course, day
+struct WidgetRow: View {
+    var item: WidgetItem
+    var day: Date
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Circle()
+                .fill(courseColor(item.colorName))
+                .frame(width: 8, height: 8)
+
+            // One text, so a long row gets a single "…" at the end instead of a sliver of the course
+            (Text(item.title).fontWeight(.semibold) + Text("  " + item.courseName).foregroundStyle(.secondary))
+                .font(.system(size: 15))
+                .lineLimit(1)
+
+            Spacer(minLength: 0)
+
+            Text(dayLabel(item.dueDate, from: day))
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(urgencyColor(item.dueDate, from: day))
+                .fixedSize()   // the day always shows in full, never gets cut
+        }
+    }
+}
+
+struct MediumWidgetView: View {
+    var entry: SimpleEntry
+
+    // How many are due in the next 7 days, for the header
+    var dueThisWeek: Int {
+        var count = 0
+        for item in entry.items {
+            if daysUntil(item.dueDate, from: entry.date) < 7 {
+                count += 1
+            }
+        }
+        return count
+    }
+
+    // Only room for 3 rows
+    var firstThree: [WidgetItem] {
+        return Array(entry.items.prefix(3))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("UP NEXT")
+                    .font(.system(size: 11, weight: .bold))
+                    .kerning(0.6)
+                    .foregroundStyle(Color(red: 0x2A / 255, green: 0x72 / 255, blue: 0x99 / 255))
+
+                Spacer()
+
+                if dueThisWeek > 0 {
+                    Text("\(dueThisWeek) due this week")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            if firstThree.isEmpty {
+                // Placeholder until the quiet-week design is built
+                Text("Nothing due")
+                    .font(.system(size: 15, weight: .bold))
+            } else {
+                VStack(spacing: 12) {
+                    // ForEach is SwiftUI's for loop for views
+                    ForEach(firstThree.indices, id: \.self) { index in
+                        WidgetRow(item: firstThree[index], day: entry.date)
+                    }
+                }
+            }
+
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+struct SyllyWidgetEntryView : View {
+    var entry: Provider.Entry
+
+    // Which size the user picked: small, medium, ...
+    @Environment(\.widgetFamily) var family
+
+    var body: some View {
+        if family == .systemMedium {
+            MediumWidgetView(entry: entry)
+        } else {
+            SmallWidgetView(entry: entry)
+        }
+    }
+}
+
+struct SyllyWidget: Widget {
+    let kind: String = "SyllyWidget"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: Provider()) { entry in
+            // The widget only runs on iOS 17+, so no older-iOS fallback needed
+            SyllyWidgetEntryView(entry: entry)
+                .containerBackground(Color(.systemBackground), for: .widget)
+        }
+        .configurationDisplayName("Up Next")
+        .description("What's due next across your courses.")
+        .supportedFamilies([.systemSmall, .systemMedium])   // Lock Screen gets added in its own step
+    }
+}
+
+#Preview(as: .systemSmall) {
+    SyllyWidget()
+} timeline: {
+    SimpleEntry(date: .now, items: [])
+}
