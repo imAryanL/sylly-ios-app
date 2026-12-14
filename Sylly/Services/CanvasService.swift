@@ -64,30 +64,46 @@ class CanvasService {
         let request = FetchDescriptor<Course>()
         guard let courses = try? context.fetch(request) else { return }
 
-        for item in items {
-            // Step 2: Which Sylly course? Not linked yet → skip, the matching screen handles it
-            guard let course = findCourse(for: item, in: courses) else { continue }
+        // Canvas IDs the user deleted, saved by EditAssignmentDetailSheet
+        let deletedList = UserDefaults.standard.string(forKey: "canvasDeletedItems") ?? ""
+        let deletedIDs = deletedList.components(separatedBy: ",")   // ["event-assignment-123", "event-assignment-456"]
 
-            // Step 3: Imported on an earlier refresh → keep the date current in case it moved
-            if let existing = findExisting(for: item, in: course) {
-                existing.dueDate = item.dueDate
+        // Canvas IDs whose date the user changed, their date wins over Canvas
+        let editedList = UserDefaults.standard.string(forKey: "canvasEditedDates") ?? ""
+        let editedIDs = editedList.components(separatedBy: ",")
+
+        for item in items {
+            // Step 2: Deleted in Sylly → don't add it back
+            if deletedIDs.contains(item.canvasID) {
                 continue
             }
 
-            // Step 4: Already scanned from the syllabus → link it instead of adding a copy
+            // Step 3: Which Sylly course? Not linked yet → skip, the matching screen handles it
+            guard let course = findCourse(for: item, in: courses) else { continue }
+
+            // Step 4: Imported on an earlier refresh → keep the date current in case it moved,
+            // unless the user set their own date
+            if let existing = findExisting(for: item, in: course) {
+                if !editedIDs.contains(item.canvasID) {
+                    existing.dueDate = item.dueDate
+                }
+                continue
+            }
+
+            // Step 5: Already scanned from the syllabus → link it instead of adding a copy
             if let twin = findTwin(for: item, in: course) {
                 twin.canvasID = item.canvasID
                 continue
             }
 
-            // Step 5: New assignment, added the same way AddAssignmentSheet does it
+            // Step 6: New assignment, added the same way AddAssignmentSheet does it
             let newAssignment = Assignment(title: item.title, dueDate: item.dueDate, type: guessType(from: item.title))
             newAssignment.canvasID = item.canvasID
             newAssignment.course = course
             course.assignments.append(newAssignment)
         }
 
-        // Step 6: Save, then rebuild reminders so new and moved assignments get the right ones
+        // Step 7: Save, then rebuild reminders so new and moved assignments get the right ones
         do {
             try context.save()
             NotificationService.shared.refreshAll(context: context)

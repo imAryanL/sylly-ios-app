@@ -42,12 +42,29 @@ func itemsStillDue(_ items: [WidgetItem], on day: Date) -> [WidgetItem] {
     return stillDue
 }
 
+// Fake items for the widget gallery, so new users see what the widget does
+func sampleItems() -> [WidgetItem] {
+    let now = Date()
+    let day: TimeInterval = 86400
+    return [
+        WidgetItem(title: "Exam 2", courseName: "Biology", colorName: "pink", dueDate: now),
+        WidgetItem(title: "Quiz 6", courseName: "Calculus", colorName: "blue", dueDate: now.addingTimeInterval(2 * day)),
+        WidgetItem(title: "Lab Report", courseName: "Chemistry", colorName: "purple", dueDate: now.addingTimeInterval(3 * day))
+    ]
+}
+
 struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> SimpleEntry {
-        SimpleEntry(date: Date(), items: [])
+        SimpleEntry(date: Date(), items: sampleItems())
     }
 
     func getSnapshot(in context: Context, completion: @escaping (SimpleEntry) -> ()) {
+        // isPreview = the widget gallery, where the user is picking a widget
+        if context.isPreview {
+            completion(SimpleEntry(date: Date(), items: sampleItems()))
+            return
+        }
+
         let today = Calendar.current.startOfDay(for: Date())
         let entry = SimpleEntry(date: Date(), items: itemsStillDue(loadItems(), on: today))
         completion(entry)
@@ -155,7 +172,39 @@ struct SmallWidgetView: View {
         return count
     }
 
+    // Quiet = nothing at all, or the next item is a week or more away
+    var isQuiet: Bool {
+        guard let first = entry.items.first else { return true }
+        return daysUntil(first.dueDate, from: entry.date) >= 7
+    }
+
     var body: some View {
+        if isQuiet {
+            VStack(spacing: 4) {
+                // 76, not 96: leaves room for the text to wrap onto 2 lines
+                Image("SyllyCalm")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 76, height: 76)
+
+                if entry.items.isEmpty {
+                    Text("Nothing coming up")
+                        .font(.system(size: 14, weight: .bold))
+                        .multilineTextAlignment(.center)
+                } else {
+                    Text("Nothing due this week")
+                        .font(.system(size: 14, weight: .bold))
+                        .multilineTextAlignment(.center)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            normalView
+        }
+    }
+
+    // The usual look: next item, day, and how many more this week
+    var normalView: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("UP NEXT")
                 .font(.system(size: 11, weight: .bold))
@@ -191,12 +240,6 @@ struct SmallWidgetView: View {
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                 }
-            } else {
-                // Placeholder until the quiet-week design is built
-                Spacer(minLength: 0)
-                Text("Nothing due")
-                    .font(.system(size: 15, weight: .bold))
-                Spacer(minLength: 0)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -248,7 +291,50 @@ struct MediumWidgetView: View {
         return Array(entry.items.prefix(3))
     }
 
+    // Same rule as the small widget: nothing at all, or the next item is a week or more away
+    var isQuiet: Bool {
+        guard let first = entry.items.first else { return true }
+        return daysUntil(first.dueDate, from: entry.date) >= 7
+    }
+
     var body: some View {
+        if isQuiet {
+            HStack(spacing: 14) {
+                Image("SyllyCalm")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 100, height: 100)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("UP NEXT")
+                        .font(.system(size: 11, weight: .bold))
+                        .kerning(0.6)
+                        .foregroundStyle(Color(red: 0x2A / 255, green: 0x72 / 255, blue: 0x99 / 255))
+
+                    if let next = entry.items.first {
+                        Text("Nothing due this week")
+                            .font(.system(size: 18, weight: .bold))
+
+                        // What's coming after the quiet stretch
+                        Text("Next: " + next.title + " · " + dayLabel(next.dueDate, from: entry.date))   // "Next: Final Exam · Dec 18"
+                            .font(.system(size: 13))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                    } else {
+                        Text("Nothing coming up")
+                            .font(.system(size: 18, weight: .bold))
+                    }
+                }
+
+                Spacer(minLength: 0)
+            }
+        } else {
+            normalView
+        }
+    }
+
+    // The usual look: header plus the next 3 rows
+    var normalView: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text("UP NEXT")
@@ -265,21 +351,46 @@ struct MediumWidgetView: View {
                 }
             }
 
-            if firstThree.isEmpty {
-                // Placeholder until the quiet-week design is built
-                Text("Nothing due")
-                    .font(.system(size: 15, weight: .bold))
-            } else {
-                VStack(spacing: 12) {
-                    // ForEach is SwiftUI's for loop for views
-                    ForEach(firstThree.indices, id: \.self) { index in
-                        WidgetRow(item: firstThree[index], day: entry.date)
-                    }
+            VStack(spacing: 12) {
+                // ForEach is SwiftUI's for loop for views
+                ForEach(firstThree.indices, id: \.self) { index in
+                    WidgetRow(item: firstThree[index], day: entry.date)
                 }
             }
 
             Spacer(minLength: 0)
         }
+    }
+}
+
+// Lock Screen: just the next item. iOS tints the Lock Screen, so no colors.
+struct LockWidgetView: View {
+    var entry: SimpleEntry
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            if let first = entry.items.first {
+                // Day sits in the label, so the title gets two lines
+                let day = dayLabel(first.dueDate, from: entry.date).uppercased()   // "TODAY", "TUE"
+                Text("UP NEXT · " + day)
+                    .font(.system(size: 12, weight: .bold))
+                    .kerning(0.5)
+                    .opacity(0.75)
+
+                Text(first.title)
+                    .font(.system(size: 15, weight: .semibold))
+                    .lineLimit(2)
+            } else {
+                Text("UP NEXT")
+                    .font(.system(size: 12, weight: .bold))
+                    .kerning(0.5)
+                    .opacity(0.75)
+
+                Text("Nothing due")
+                    .font(.system(size: 15, weight: .semibold))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -292,6 +403,8 @@ struct SyllyWidgetEntryView : View {
     var body: some View {
         if family == .systemMedium {
             MediumWidgetView(entry: entry)
+        } else if family == .accessoryRectangular {
+            LockWidgetView(entry: entry)
         } else {
             SmallWidgetView(entry: entry)
         }
@@ -309,12 +422,38 @@ struct SyllyWidget: Widget {
         }
         .configurationDisplayName("Up Next")
         .description("What's due next across your courses.")
-        .supportedFamilies([.systemSmall, .systemMedium])   // Lock Screen gets added in its own step
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])   // accessoryRectangular = the Lock Screen
     }
 }
 
+// Small preview: quiet week, then nothing at all
 #Preview(as: .systemSmall) {
     SyllyWidget()
 } timeline: {
+    SimpleEntry(date: .now, items: [
+        WidgetItem(title: "Final Exam", courseName: "Sociology", colorName: "pink", dueDate: .now.addingTimeInterval(10 * 86400))
+    ])
+    SimpleEntry(date: .now, items: [])
+}
+
+// Lock Screen preview: a short title, then a long one (Xcode canvas only)
+#Preview(as: .accessoryRectangular) {
+    SyllyWidget()
+} timeline: {
+    SimpleEntry(date: .now, items: [
+        WidgetItem(title: "Exam 2", courseName: "Sociology", colorName: "pink", dueDate: .now)
+    ])
+    SimpleEntry(date: .now, items: [
+        WidgetItem(title: "Post Lab Assignment Crossed Aldol Condensation", courseName: "Orgo Lab", colorName: "blue", dueDate: .now.addingTimeInterval(2 * 86400))
+    ])
+}
+
+// Medium preview: quiet week, then nothing at all
+#Preview(as: .systemMedium) {
+    SyllyWidget()
+} timeline: {
+    SimpleEntry(date: .now, items: [
+        WidgetItem(title: "Final Exam", courseName: "Sociology", colorName: "pink", dueDate: .now.addingTimeInterval(10 * 86400))
+    ])
     SimpleEntry(date: .now, items: [])
 }

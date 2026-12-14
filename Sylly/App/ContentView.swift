@@ -111,7 +111,7 @@ struct ContentView: View {
 
         // Cold launch — scenePhase is already .active here, so onChange never fires
         .task {
-            await rebuildRemindersIfAllowed()
+            refreshOnOpen()
             await refreshCanvasIfLinked()
         }
 
@@ -119,18 +119,16 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 Task {
-                    await rebuildRemindersIfAllowed()
+                    refreshOnOpen()
                     await refreshCanvasIfLinked()
                 }
             }
         }
     }
 
-    // Notifications can be turned on later in iOS Settings, so rebook on every open.
-    private func rebuildRemindersIfAllowed() async {
-        if await NotificationService.shared.currentStatus() == .authorized {
-            NotificationService.shared.refreshAll(context: modelContext)
-        }
+    // Reminders + widget on every open. Without notification permission the reminders just don't book.
+    private func refreshOnOpen() {
+        NotificationService.shared.refreshAll(context: modelContext)
     }
 
     // Runs on every open. A dead link flags Settings, anything else fails quietly.

@@ -24,6 +24,12 @@ struct EditAssignmentDetailSheet: View {
     @State private var showSaveError = false
     @State private var saveErrorMessage = ""
 
+    // Canvas IDs the user deleted, comma-joined, so the refresh doesn't add them back
+    @AppStorage("canvasDeletedItems") private var canvasDeletedItems = ""
+
+    // Canvas IDs whose due date the user changed, so the refresh keeps their date
+    @AppStorage("canvasEditedDates") private var canvasEditedDates = ""
+
     let assignment: Assignment
     let assignmentTypes = ["Exam", "Quiz", "HW", "Project"]
 
@@ -192,12 +198,26 @@ struct EditAssignmentDetailSheet: View {
 
         // Step 4: Convert combined components back to a single Date object for the database
         // ?? dueDate means "if conversion fails, use the original date as fallback"
+        let oldDueDate = assignment.dueDate
         assignment.dueDate = calendar.date(from: combinedComponents) ?? dueDate
+
+        // Minute-level, since Canvas times have seconds (11:59:59) the pickers can't keep
+        let dateChanged = !calendar.isDate(assignment.dueDate, equalTo: oldDueDate, toGranularity: .minute)
 
         // Step 5: Save the updated assignment to the SwiftData database
         // do/try/catch is error handling - if save fails, it prints the error
         do {
             try modelContext.save()
+
+            // The user's date wins, so the Canvas refresh stops changing this one
+            if dateChanged, let canvasID = assignment.canvasID {
+                if canvasEditedDates.isEmpty {
+                    canvasEditedDates = canvasID
+                } else {
+                    canvasEditedDates = canvasEditedDates + "," + canvasID
+                }
+            }
+
             // Rebuild after the save, not before — the new due date has to be in
             // the database first or the reminder gets booked on the old one
             NotificationService.shared.refreshAll(context: modelContext)
@@ -214,6 +234,9 @@ struct EditAssignmentDetailSheet: View {
 
     // Returns true if the deletion succeeded, false if it failed
     private func deleteAssignment() -> Bool {
+        // Read it before deleting, the assignment is gone after
+        let canvasID = assignment.canvasID   // "event-assignment-12345", or nil if not from Canvas
+
         // Step 1: Remove the assignment from the database
         modelContext.delete(assignment)
 
@@ -221,6 +244,16 @@ struct EditAssignmentDetailSheet: View {
         // do/try/catch is error handling - if deletion fails, it prints the error
         do {
             try modelContext.save()
+
+            // Only after the save worked, so a failed delete doesn't hide it for good
+            if let canvasID = canvasID {
+                if canvasDeletedItems.isEmpty {
+                    canvasDeletedItems = canvasID
+                } else {
+                    canvasDeletedItems = canvasDeletedItems + "," + canvasID
+                }
+            }
+
             NotificationService.shared.refreshAll(context: modelContext)
             return true
         } catch {

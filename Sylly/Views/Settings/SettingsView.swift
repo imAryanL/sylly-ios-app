@@ -35,6 +35,10 @@ struct SettingsView: View {
     // Sunday Review on/off, read by NotificationService.refreshAll
     @AppStorage("sundayReviewOn") private var sundayReviewOn = true
 
+    // Canvas items the user deleted or re-dated, cleared by Delete all data
+    @AppStorage("canvasDeletedItems") private var canvasDeletedItems = ""
+    @AppStorage("canvasEditedDates") private var canvasEditedDates = ""
+
     // MARK: - Body
     var body: some View {
         VStack(spacing: 0) {
@@ -276,7 +280,13 @@ struct SettingsView: View {
         // save(), and the reminders shouldn't go until the data actually has
         do {
             try modelContext.save()
-            NotificationService.shared.cancelAll()
+
+            // Fresh start, so nothing stays hidden or locked if Canvas is used again
+            canvasDeletedItems = ""
+            canvasEditedDates = ""
+
+            // Database is empty now, so this clears every reminder and empties the widget
+            NotificationService.shared.refreshAll(context: modelContext)
         } catch {
             modelContext.rollback()
             print("Error deleting all data: \(error)")
