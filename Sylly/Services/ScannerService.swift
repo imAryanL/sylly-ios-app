@@ -3,26 +3,45 @@
 //  Sylly
 //
 //  This service handles OCR (Optical Character Recognition)
-//  It takes an image and extracts readable text from it
+//  It takes the scanned pages and pulls the readable text out of them
 //
 
 import SwiftUI
 import Vision
+
+// MARK: - Scanned Page
+// One page from the camera, photos or a PDF
+struct ScannedPage {
+    let image: UIImage
+    var pdfText: String? = nil    // Only PDFs have this
+
+    // A scanned PDF has little or no text of its own, so that page still needs OCR
+    var hasRealText: Bool {
+        let text = pdfText ?? ""
+        let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmedText.count >= 200
+    }
+}
 
 // MARK: - Scanner Service
 // I'm using a class here to handle OCR logic for reading text from images
 // Classes work better with the Vision framework for this purpose
 class ScannerService {
     
-    // MARK: - Multi-Image OCR
-    // Takes an array of images (from multi-page scanner) and extracts text from all of them
+    // MARK: - Multi-Page Text
+    // Uses a PDF page's own text when it has some, and OCR for everything else
     // Returns one big combined string with all the text from every page
-    func extractText(from images: [UIImage]) async throws -> String {
+    func extractText(from pages: [ScannedPage]) async throws -> String {
         var allText: [String] = []
 
-        for image in images {
+        for page in pages {
+            if page.hasRealText, let pdfText = page.pdfText {
+                allText.append(pdfText)
+                continue
+            }
+
             do {
-                let pageText = try await extractText(from: image)
+                let pageText = try await extractText(from: page.image)
                 // Skip blank or picture-only pages — they cost Claude tokens and
                 // carry nothing. Safe to drop because empty really is empty.
                 if pageText.trimmingCharacters(in: .whitespacesAndNewlines).count >= 20 {

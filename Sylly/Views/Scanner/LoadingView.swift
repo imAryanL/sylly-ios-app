@@ -13,7 +13,7 @@ import Combine
 struct LoadingView: View {
 
     // MARK: - Properties
-    let images: [UIImage]
+    let pages: [ScannedPage]
 
     // MARK: - Navigation
     // Single binding to control entire navigation
@@ -129,9 +129,9 @@ struct LoadingView: View {
     // MARK: - Processing Function
     // This runs OCR and Claude API
     private func startProcessing() {
-        // Make sure there are images to process
-        guard !images.isEmpty else {
-            errorMessage = "No images to process"
+        // Make sure there are pages to process
+        guard !pages.isEmpty else {
+            errorMessage = "No pages to process"
             return
         }
 
@@ -144,7 +144,7 @@ struct LoadingView: View {
                 }
 
                 let scannerService = ScannerService()
-                let extractedText = try await scannerService.extractText(from: images)
+                let extractedText = try await scannerService.extractText(from: pages)
 
                 // Step 2: Claude API - Parse the text
                 await MainActor.run {
@@ -177,10 +177,10 @@ struct LoadingView: View {
     // MARK: - Helpers
     private var phaseDetail: String {
         if phase == .reading {
-            if images.count == 1 {
+            if pages.count == 1 {
                 return "1 page"
             }
-            return "\(images.count) pages"
+            return "\(pages.count) pages"
         }
         return "Dates, titles and course info"
     }
@@ -270,7 +270,8 @@ private struct ScanningDocument: View {
 // MARK: - Preview
 // This one runs the real scan on appear — OCR plus a paid Claude call.
 #Preview("Full scan — costs money") {
-    LoadingView(images: [UIImage(named: "TestSyllabus")].compactMap { $0 }, navigationState: .constant(.loading([])))
+    let testImage = UIImage(named: "TestSyllabus") ?? UIImage()
+    return LoadingView(pages: [ScannedPage(image: testImage)], navigationState: .constant(.loading([])))
 }
 
 // Just the animation, no processing.

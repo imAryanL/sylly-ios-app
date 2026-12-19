@@ -11,7 +11,7 @@ import SwiftData
 enum NavigationState {
     case home                              // Home screen (default)
     case scanning                          // Jump to the Scan tab
-    case loading([UIImage])                // LoadingView, with the pages to read
+    case loading([ScannedPage])            // LoadingView, with the pages to read
     case reviewing(ParsedSyllabus)         // ReviewView, with the parsed syllabus
     case success(Int, Course)              // SuccessView, with the count + course for calendar export
 
@@ -93,8 +93,8 @@ struct ContentView: View {
 
             // MARK: - Navigation Overlays
             // Scan flow screens that slide up over the tabs
-            if case .loading(let images) = navigationState {
-                LoadingView(images: images, navigationState: $navigationState)
+            if case .loading(let pages) = navigationState {
+                LoadingView(pages: pages, navigationState: $navigationState)
                     .transition(.move(edge: .bottom))
             }
 

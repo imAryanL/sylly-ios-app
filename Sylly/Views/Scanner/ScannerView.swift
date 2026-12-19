@@ -28,7 +28,7 @@ struct ScannerView: View {
     @State private var showDocumentScanner = false  // Shows Apple's multi-page scanner
     @State private var showPhotoLibrary = false     // Shows photo picker (multi-select)
     @State private var showFilePicker = false       // Shows Files app picker for PDFs
-    @State private var capturedImages: [UIImage]     // All scanned/selected/imported pages
+    @State private var capturedPages: [ScannedPage]   // All scanned/selected/imported pages
     @State private var selectedPage = 0             // Which page the carousel is showing
     @State private var showRescanAlert = false      // Confirms throwing away every page
     @State private var showImportError = false      // True when photos or a PDF couldn't be brought in
@@ -38,14 +38,19 @@ struct ScannerView: View {
     // The app always calls this with no images.
     init(navigationState: Binding<NavigationState>, previewImages: [UIImage] = []) {
         self._navigationState = navigationState
-        self._capturedImages = State(initialValue: previewImages)
+
+        var pages: [ScannedPage] = []
+        for image in previewImages {
+            pages.append(ScannedPage(image: image))
+        }
+        self._capturedPages = State(initialValue: pages)
     }
 
     // MARK: - Body
     var body: some View {
         NavigationStack {
             Group {
-                if capturedImages.isEmpty {
+                if capturedPages.isEmpty {
                     // No images yet — show the 3 import option cards
                     launchPadView
                 } else {
@@ -54,10 +59,10 @@ struct ScannerView: View {
                 }
             }
             .navigationTitle(scannerTitle)
-            .navigationBarTitleDisplayMode(capturedImages.isEmpty ? .large : .inline)
+            .navigationBarTitleDisplayMode(capturedPages.isEmpty ? .large : .inline)
             .toolbar {
                 // Delete lives in the bar, not stuck on the page itself.
-                if !capturedImages.isEmpty {
+                if !capturedPages.isEmpty {
                     ToolbarItem(placement: .navigationBarTrailing) {
                         Button(role: .destructive) {
                             deleteCurrentPage()
@@ -70,13 +75,13 @@ struct ScannerView: View {
             .background(AppColors.background)
             // Rescan drops every page, so this is the one worth confirming.
             .confirmationDialog(
-                "Discard \(capturedImages.count) page\(capturedImages.count == 1 ? "" : "s")?",
+                "Discard \(capturedPages.count) page\(capturedPages.count == 1 ? "" : "s")?",
                 isPresented: $showRescanAlert,
                 titleVisibility: .visible
             ) {
                 Button("Discard", role: .destructive) {
                     UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                    capturedImages = []
+                    capturedPages = []
                     // The carousel points at a page that no longer exists unless this resets too.
                     selectedPage = 0
                 }
@@ -92,7 +97,7 @@ struct ScannerView: View {
         // (it carries complex types like [UIImage] and Course).
         .onChange(of: navigationState.isHome) { _, isHome in
             if isHome {
-                capturedImages = []
+                capturedPages = []
                 selectedPage = 0
             }
         }
@@ -100,7 +105,7 @@ struct ScannerView: View {
         // MARK: - Document Scanner Sheet
         // Apple's built-in multi-page scanner (like in Notes app)
         .fullScreenCover(isPresented: $showDocumentScanner) {
-            DocumentScannerView(scannedImages: $capturedImages)
+            DocumentScannerView(scannedPages: $capturedPages)
                 .ignoresSafeArea()
         }
 
@@ -108,7 +113,7 @@ struct ScannerView: View {
         // Multi-select photo picker for syllabus screenshots
         .sheet(isPresented: $showPhotoLibrary) {
             PhotoLibraryPicker(
-                capturedImages: $capturedImages,
+                capturedPages: $capturedPages,
                 errorMessage: $importErrorMessage,
                 showError: $showImportError
             )
@@ -127,7 +132,7 @@ struct ScannerView: View {
         // Opens the Files app so users can pick a PDF syllabus
         .sheet(isPresented: $showFilePicker) {
             FilePicker(
-                capturedImages: $capturedImages,
+                capturedPages: $capturedPages,
                 errorMessage: $importErrorMessage,
                 showError: $showImportError
             )
@@ -245,24 +250,24 @@ struct ScannerView: View {
 
     // "1 of 3" while reviewing pages, the screen name otherwise.
     private var scannerTitle: String {
-        if capturedImages.isEmpty {
+        if capturedPages.isEmpty {
             return "Scan"
         }
-        return "\(selectedPage + 1) of \(capturedImages.count)"
+        return "\(selectedPage + 1) of \(capturedPages.count)"
     }
 
     // Removes the page on screen, then keeps the carousel on a page that still exists.
     private func deleteCurrentPage() {
-        guard capturedImages.indices.contains(selectedPage) else { return }
+        guard capturedPages.indices.contains(selectedPage) else { return }
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
 
         withAnimation(.snappy) {
             // remove(at:) hands back the page it deleted, and nothing needs it.
-            _ = capturedImages.remove(at: selectedPage)
+            _ = capturedPages.remove(at: selectedPage)
         }
 
-        if selectedPage >= capturedImages.count {
-            selectedPage = max(capturedImages.count - 1, 0)
+        if selectedPage >= capturedPages.count {
+            selectedPage = max(capturedPages.count - 1, 0)
         }
     }
 
@@ -273,8 +278,8 @@ struct ScannerView: View {
 
             // Swipeable carousel of all scanned/selected images
             TabView(selection: $selectedPage) {
-                ForEach(Array(capturedImages.enumerated()), id: \.offset) { index, image in
-                    Image(uiImage: image)
+                ForEach(Array(capturedPages.enumerated()), id: \.offset) { index, page in
+                    Image(uiImage: page.image)
                         .resizable()
                         .scaledToFit()
                         .padding(10)
@@ -302,14 +307,14 @@ struct ScannerView: View {
                     // Last gate before we spend money and memory on these pages.
                     // The document scanner has no page limit of its own, so this is
                     // the only place all three import paths are guaranteed to pass.
-                    if capturedImages.count > maxImportPages {
-                        let extra = capturedImages.count - maxImportPages
+                    if capturedPages.count > maxImportPages {
+                        let extra = capturedPages.count - maxImportPages
                         importErrorMessage = "Sylly reads up to \(maxImportPages) pages. Remove \(extra) with the trash button."
                         showImportError = true
                         return
                     }
 
-                    navigationState = .loading(capturedImages)
+                    navigationState = .loading(capturedPages)
                 }) {
                     Text("Continue")
                         .font(.headline)
@@ -343,7 +348,7 @@ struct ScannerView: View {
 // This is the same scanner used in the Notes app
 struct DocumentScannerView: UIViewControllerRepresentable {
     // Store all scanned pages
-    @Binding var scannedImages: [UIImage]
+    @Binding var scannedPages: [ScannedPage]
     // Ability to close the scanner
     @Environment(\.dismiss) private var dismiss
 
@@ -375,13 +380,13 @@ struct DocumentScannerView: UIViewControllerRepresentable {
 
         // User tapped "Save" - extract all scanned pages
         func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFinishWith scan: VNDocumentCameraScan) {
-            var images: [UIImage] = []
+            var pages: [ScannedPage] = []
             // Get each page from the scan
             for pageIndex in 0..<scan.pageCount {
-                images.append(scan.imageOfPage(at: pageIndex))
+                pages.append(ScannedPage(image: scan.imageOfPage(at: pageIndex)))
             }
             // Send all pages back to SwiftUI
-            parent.scannedImages = images
+            parent.scannedPages = pages
             // Close the scanner
             parent.dismiss()
         }
@@ -404,7 +409,7 @@ struct DocumentScannerView: UIViewControllerRepresentable {
 // Great for when students have multiple screenshots of their syllabus
 struct PhotoLibraryPicker: UIViewControllerRepresentable {
     // Store all selected photos
-    @Binding var capturedImages: [UIImage]
+    @Binding var capturedPages: [ScannedPage]
     // Message + flag for the shared import alert on ScannerView
     @Binding var errorMessage: String
     @Binding var showError: Bool
@@ -491,7 +496,11 @@ struct PhotoLibraryPicker: UIViewControllerRepresentable {
                     self.parent.showError = true
                 } else {
                     // Append so a second trip to the picker doesn't wipe earlier pages
-                    self.parent.capturedImages.append(contentsOf: loaded)
+                    var pages: [ScannedPage] = []
+                    for image in loaded {
+                        pages.append(ScannedPage(image: image))
+                    }
+                    self.parent.capturedPages.append(contentsOf: pages)
                 }
                 self.parent.dismiss()
             }
@@ -501,11 +510,11 @@ struct PhotoLibraryPicker: UIViewControllerRepresentable {
 
 // MARK: - File Picker (PDF Import)
 // Wraps Apple's UIDocumentPickerViewController to let users pick a PDF from Files
-// After picking, each PDF page is converted into a UIImage using PDFKit
-// Those images then go into the same capturedImages array as camera/library
+// Each PDF page becomes a picture for the preview, plus its own text for the scan
+// Those pages then go into the same capturedPages array as camera/library
 struct FilePicker: UIViewControllerRepresentable {
-    // Store all pages as images (same array the other pickers use)
-    @Binding var capturedImages: [UIImage]
+    // Store all pages (same array the other pickers use)
+    @Binding var capturedPages: [ScannedPage]
     // Message + flag for the shared import alert on ScannerView
     @Binding var errorMessage: String
     @Binding var showError: Bool
@@ -570,8 +579,8 @@ struct FilePicker: UIViewControllerRepresentable {
                 return
             }
 
-            // Convert each PDF page into a UIImage
-            var images: [UIImage] = []
+            // Convert each PDF page into a ScannedPage
+            var pages: [ScannedPage] = []
             for pageIndex in 0..<pdfDocument.pageCount {
                 // Get the page
                 guard let page = pdfDocument.page(at: pageIndex) else { continue }
@@ -603,11 +612,12 @@ struct FilePicker: UIViewControllerRepresentable {
                     page.draw(with: .mediaBox, to: context.cgContext)
                 }
 
-                images.append(image)
+                // Keeps table rows together, where OCR can mix up the columns
+                pages.append(ScannedPage(image: image, pdfText: page.string))
             }
 
-            // Send all page images back to SwiftUI
-            parent.capturedImages.append(contentsOf: images)
+            // Send all pages back to SwiftUI
+            parent.capturedPages.append(contentsOf: pages)
         }
 
         // User tapped "Cancel" — nothing to do, picker closes automatically
