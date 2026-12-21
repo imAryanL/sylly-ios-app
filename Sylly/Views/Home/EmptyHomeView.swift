@@ -19,7 +19,7 @@ struct EmptyHomeView: View {
             Spacer()
 
             // First screen after install — a starting point, not an empty state.
-            Image("SyllyMain")
+            Image("SyllyWaving")
                 .resizable()
                 .scaledToFit()
                 .frame(width: 180, height: 180)

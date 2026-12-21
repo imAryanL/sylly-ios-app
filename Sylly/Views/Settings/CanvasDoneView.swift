@@ -21,7 +21,7 @@ struct CanvasDoneView: View {
             Spacer()
 
             // MARK: - Octo Icon
-            Image("SyllyMain")
+            Image("SyllyPhone")
                 .resizable()
                 .scaledToFit()
                 .frame(width: 200, height: 200)

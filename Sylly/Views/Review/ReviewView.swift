@@ -107,7 +107,7 @@ struct ReviewView: View {
                         // Shown when Claude couldn't find any dated assignments
                         // (e.g. syllabus lists "3 exams" but no specific dates)
                         VStack(spacing: 12) {
-                            Image("SyllySad")
+                            Image("SyllyConfused")
                                 .resizable()
                                 .scaledToFit()
                                 .frame(width: 130, height: 130)

@@ -23,7 +23,7 @@ struct EmptyScheduleView: View {
             if showMascot {
                 Spacer()
 
-                Image("SyllyMain")
+                Image("SyllyRelaxed")
                     .resizable()
                     .scaledToFit()
                     .frame(width: 200, height: 200)
