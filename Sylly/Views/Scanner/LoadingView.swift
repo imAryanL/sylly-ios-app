@@ -152,7 +152,8 @@ struct LoadingView: View {
                 }
 
                 let claudeService = ClaudeService()
-                let syllabus = try await claudeService.parseSyllabus(from: extractedText)
+                var syllabus = try await claudeService.parseSyllabus(from: extractedText)
+                syllabus.syllabusText = extractedText   // kept for Ask your syllabus later
 
                 // Debug: Print parsed results
                 print("Parsed syllabus: \(syllabus.courseName)")

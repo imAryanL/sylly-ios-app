@@ -25,10 +25,10 @@ class Assignment {
     // Canvas's ID for this assignment. nil = scanned or added by hand, not from Canvas
     var canvasID: String?
 
-    // Claude's picks from the scan. nil for both falls back to what the app already does:
-    // the type ladder in NotificationService, and a body built from the title alone.
+    // From the scan; nil = fall back to the default reminder ladder / title-only body
     var leadDays: Int?
     var detail: String?
+    var topics: [String]?   // exams + quizzes, for the exam prep plan
 
     // Midnight means no time was given — a scan only ever fills in the date.
     // Computed, so SwiftData doesn't store it; it just reads dueDate.

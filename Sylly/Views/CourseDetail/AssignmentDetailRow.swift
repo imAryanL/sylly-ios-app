@@ -8,15 +8,12 @@ import SwiftUI
 
 struct AssignmentDetailRow: View {
     let assignment: Assignment
-    let isCompleted: Bool  // Whether this assignment is done or not
-    let onTap: () -> Void  // Callback when row is tapped
-    
+    let isCompleted: Bool
+    let onTap: () -> Void
+
     var body: some View {
-        // Top aligned, so the icon stays with the title when it wraps to several lines.
+        // Top aligned so the icon stays with the title when it wraps
         HStack(alignment: .top, spacing: 12) {
-            
-            // MARK: - Completion Indicator
-            // Same tile in both states, so only the colour and glyph change.
             if isCompleted {
                 Image(systemName: "checkmark")
                     .font(.system(size: 16, weight: .semibold))
@@ -32,43 +29,32 @@ struct AssignmentDetailRow: View {
                     .background(AppColors.primary.opacity(0.15))
                     .cornerRadius(10)
             }
-            
-            // MARK: - Assignment Information Section
-            // Vertical stack for title and metadata
-            VStack(alignment: .leading, spacing: 2) {  
-                // Assignment title 
+
+            VStack(alignment: .leading, spacing: 2) {
                 Text(assignment.title)
-                    .font(.body)  
-                    // If completed, make text gray (lighter). If upcoming, make text dark (heavier)
+                    .font(.body)
                     .foregroundColor(isCompleted ? .secondary : .primary)
-                
-                // Date and assignment type 
-                // Example: "Feb 12 • Exam"
-                Text("\(getDateString()) • \(assignment.type.capitalized)")
-                    .font(.caption)  
-                    .foregroundColor(.secondary)  
+
+                // e.g. "Feb 12 • Exam • Chapters 1–4, cell membrane"
+                Text(detailLine())
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .lineLimit(2)
             }
-            
-            // MARK: - Spacer (Pushes Next Item to Right)
-            // This pushes the chevron arrow all the way to the right side
+
             Spacer()
-            
-            // MARK: - Chevron Arrow (Indicates Tappable)
-            // Right-pointing arrow that suggests this row can be tapped for more details
+
             Image(systemName: AppIcons.chevronRight)
                 .foregroundColor(.gray)
                 .font(.caption)
-                // Matches the icon tile, so both sit level with the first line of the title.
-                .frame(height: 36)
+                .frame(height: 36)   // level with the first line of the title
         }
         .padding()
         .onTapGesture {
             onTap()
         }
     }
-    
-    // MARK: - Type Icon
-    // Four distinct shapes, so the type reads without looking at the text.
+
     private func typeIcon() -> String {
         switch assignment.type.lowercased() {
         case "exam": return "doc.text.fill"
@@ -79,18 +65,23 @@ struct AssignmentDetailRow: View {
         }
     }
 
-    // MARK: - Date Formatting Helper
-    // Converts the full date into a readable format like "Feb 12"
-    private func getDateString() -> String {
-        // Create a DateFormatter (tool for converting dates to strings)
+    private func detailLine() -> String {
         let formatter = DateFormatter()
-        
-        // Set the format: "MMM d" means "Month (3 letters) + Day"
-        // Examples: "Feb 12", "Jan 5", "Dec 25"
         formatter.dateFormat = "MMM d"
-        
-        // Convert the assignment's due date to a string using the formatter
-        return formatter.string(from: assignment.dueDate)
+        var date = formatter.string(from: assignment.dueDate)
+
+        // The syllabus only gave a week, so the date is that week's Monday, not the real day
+        if let detail = assignment.detail, detail.hasPrefix("Week of") {
+            date = "Week of " + date
+        }
+
+        var line = "\(date) • \(assignment.type.capitalized)"
+
+        // Topics only come from the scan, for exams and quizzes
+        if let topics = assignment.topics, !topics.isEmpty {
+            line += " • " + topics.joined(separator: ", ")
+        }
+        return line
     }
 }
 

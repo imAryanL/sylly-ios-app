@@ -19,118 +19,37 @@ struct CourseDetailView: View {
     @State private var showDeleteAlert = false
     @State private var selectedAssignment: Assignment?
     @State private var showAddAssignmentSheet = false
-    @State private var showCourseInfo = false
+    @State private var showClassInfo = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // Displays the course title, code, and assignment stats
-            VStack(alignment: .leading, spacing: 4) {
-
-                Text(course.name)
-                    .font(.title)
-                    .fontWeight(.bold)
-                    // The screen is a VStack, so opening Course info squeezes the
-                    // header and truncates the name. This keeps its full height.
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Text(course.code)
-                    .font(.subheadline)
-                    .fontWeight(.bold)
-                    .foregroundColor(.secondary)
-
-                // Assignment count with remaining count
-                // Example: "8 Assignments • 4 Remaining"
-                HStack(spacing: 0) {
-                    Text("\(totalAssignments) Assignments • ")
-                        .foregroundColor(.secondary)
-                    Text("\(remainingAssignments) Remaining")
-                        .foregroundColor(AppColors.primary)
+            if course.hasError || course.assignments.isEmpty {
+                headerSection
+                classInfoSection
+                if course.hasError {
+                    CourseErrorView(onRescan: {
+                        // Go back to the previous screen, then open the scanner
+                        dismiss()
+                        navigationState = .scanning
+                    })
+                } else {
+                    EmptyCourseView()
                 }
-                .font(.subheadline)
-                .padding(.top, 4)
-            }
-            .padding()
-
-            // MARK: - Course Info
-            // Whatever the syllabus stated. The whole row is gone when it stated nothing,
-            // so a course scanned before this existed looks exactly like it used to.
-            if !courseInfoFields.isEmpty {
-                VStack(alignment: .leading, spacing: 0) {
-                    Button(action: {
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            showCourseInfo.toggle()
-                        }
-                    }) {
-                        HStack {
-                            Text("Course info")
-                                .font(.subheadline)
-                                .fontWeight(.semibold)
-                                .foregroundColor(.white)
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.caption)
-                                .fontWeight(.semibold)
-                                .foregroundColor(.white.opacity(0.8))
-                                .rotationEffect(.degrees(showCourseInfo ? 90 : 0))
-                        }
-                    }
-
-                    if showCourseInfo {
-                        VStack(alignment: .leading, spacing: 14) {
-                            ForEach(courseInfoFields, id: \.label) { field in
-                                VStack(alignment: .leading, spacing: 3) {
-                                    HStack(spacing: 5) {
-                                        Image(systemName: field.icon)
-                                            .font(.caption)
-                                            .fontWeight(.bold)
-                                            .foregroundColor(.white)
-
-                                        Text(field.label)
-                                            .font(.caption)
-                                            .fontWeight(.semibold)
-                                            .foregroundColor(.white.opacity(0.85))
-                                    }
-
-                                    Text(field.value)
-                                        .font(.subheadline)
-                                        .foregroundColor(.white)
-                                        // Lets a long policy wrap instead of cutting off at one line
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                            }
-                        }
-                        .padding(.top, 14)
-                    }
-                }
-                // Fixed brand fill, so the text is hardcoded white rather than .primary,
-                // which would flip to black in dark mode and vanish.
-                .padding()
-                .background(AppColors.primary)
-                .cornerRadius(12)
-                .shadow(color: .black.opacity(0.05), radius: 5)
-                .padding(.horizontal)
-                .padding(.bottom, 16)
-            }
-
-            // MARK: - Main Content Section
-            // Shows error state, empty state, or list of assignments (checks error first)
-            if course.hasError {
-                CourseErrorView(onRescan: {
-                    // Go back to the previous screen, then open the scanner
-                    dismiss()
-                    navigationState = .scanning
-                })
-            } else if course.assignments.isEmpty {
-                EmptyCourseView()
             } else {
-                AssignmentListView(
-                    course: course,
-                    onAssignmentTap: { assignment in
-                        selectedAssignment = assignment
+                // Header + card scroll away with the list, so the list gets the whole screen
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        headerSection
+                        classInfoSection
+                        AssignmentListView(
+                            course: course,
+                            onAssignmentTap: { assignment in
+                                selectedAssignment = assignment
+                            }
+                        )
                     }
-                )
+                }
             }
-
         }
         .background(AppColors.background)
         .navigationBarTitleDisplayMode(.inline)
@@ -160,6 +79,10 @@ struct CourseDetailView: View {
                         .foregroundColor(AppColors.primary)  // Make it blue
                 }
             }
+        }
+
+        .sheet(isPresented: $showClassInfo) {
+            ClassInfoSheet(info: classInfo)
         }
 
         // MARK: - Add Assignment Sheet
@@ -220,24 +143,48 @@ struct CourseDetailView: View {
         course.assignments.filter { !$0.isCompleted }.count
     }
 
-    // Only the info the syllabus actually stated, in the order it should show up.
-    // Empty means the whole Course info row stays hidden.
-    // Icons picked for distinct silhouettes — tall, humanoid, round. Two circles
-    // next to each other were unreadable at this size.
-    private var courseInfoFields: [(label: String, value: String, icon: String)] {
-        var fields: [(label: String, value: String, icon: String)] = []
+    // Course title, code, and "8 Assignments • 4 Remaining"
+    private var headerSection: some View {
+        VStack(alignment: .leading, spacing: 4) {
 
-        if let officeHours = course.officeHours {
-            fields.append((label: "Office hours", value: officeHours, icon: "person.fill"))
-        }
-        if let latePolicy = course.latePolicy {
-            fields.append((label: "Late work", value: latePolicy, icon: "hourglass"))
-        }
-        if let gradingBreakdown = course.gradingBreakdown {
-            fields.append((label: "Grading", value: gradingBreakdown, icon: "chart.pie.fill"))
-        }
+            Text(course.name)
+                .font(.title)
+                .fontWeight(.bold)
+                // Keeps the full name instead of truncating
+                .fixedSize(horizontal: false, vertical: true)
 
-        return fields
+            Text(course.code)
+                .font(.subheadline)
+                .fontWeight(.bold)
+                .foregroundColor(.secondary)
+
+            HStack(spacing: 0) {
+                Text("\(totalAssignments) Assignments • ")
+                    .foregroundColor(.secondary)
+                Text("\(remainingAssignments) Remaining")
+                    .foregroundColor(AppColors.primary)
+            }
+            .font(.subheadline)
+            .padding(.top, 4)
+        }
+        .padding()
+    }
+
+    @ViewBuilder
+    private var classInfoSection: some View {
+        if !classInfo.isEmpty {
+            ClassInfoCard(
+                title: classInfo.classTimes == nil ? "Class info" : "When and where",
+                subtitle: classInfo.classTimes ?? classInfo.summary,
+                onView: { showClassInfo = true }
+            )
+            .padding(.horizontal)
+            .padding(.bottom, 16)
+        }
+    }
+
+    private var classInfo: ClassInfo {
+        ClassInfo(course: course)
     }
 
     // MARK: - Delete Course Function

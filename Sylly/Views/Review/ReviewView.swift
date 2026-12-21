@@ -35,6 +35,11 @@ struct ReviewView: View {
 
     // MARK: - State Properties: Sheets & Navigation
     @State private var showEditCourse = false
+    @State private var showClassInfo = false
+
+    private var classInfo: ClassInfo {
+        ClassInfo(syllabus: parsedSyllabus)
+    }
     @State private var selectedAssignmentIndex: AssignmentIndex? = nil
     @State private var showSuccess = false
 
@@ -85,6 +90,15 @@ struct ReviewView: View {
                 }
                 .padding(.horizontal)
                 .padding(.top, 8)
+
+                // Always shown here, so a student knows Sylly looked even when it found nothing
+                ClassInfoCard(
+                    title: "Your class info",
+                    subtitle: classInfo.isEmpty ? "Nothing found" : classInfo.summary,
+                    onView: { showClassInfo = true }
+                )
+                .padding(.horizontal)
+                .padding(.top, 12)
 
                 // MARK: - Assignments List
                 ScrollView {
@@ -180,6 +194,9 @@ struct ReviewView: View {
         }
 
         // MARK: - Sheets
+        .sheet(isPresented: $showClassInfo) {
+            ClassInfoSheet(info: classInfo)
+        }
         .sheet(isPresented: $showEditCourse) {
             EditCourseSheet(
                 courseName: $courseName,
@@ -246,7 +263,8 @@ struct ReviewView: View {
                 type: capitalizeType(parsed.type),
                 isSelected: true,  // Select all by default
                 leadDays: parsed.leadDays,
-                detail: parsed.detail
+                detail: parsed.detail,
+                topics: parsed.topics
             )
         }
 
@@ -339,6 +357,13 @@ struct ReviewView: View {
             officeHours: parsedSyllabus.officeHours,
             gradingBreakdown: parsedSyllabus.gradingBreakdown
         )
+        course.professorName = parsedSyllabus.professorName
+        course.professorEmail = parsedSyllabus.professorEmail
+        course.teachingAssistants = parsedSyllabus.teachingAssistants
+        course.classTimes = parsedSyllabus.classTimes
+        course.absenceLimit = parsedSyllabus.absenceLimit
+        course.gradeWeights = parsedSyllabus.gradeWeights
+        course.syllabusText = parsedSyllabus.syllabusText
 
         // Track any assignments with dates that can't be parsed
         var failed: [String] = []
@@ -368,6 +393,7 @@ struct ReviewView: View {
                 leadDays: reviewAssignment.leadDays,
                 detail: reviewAssignment.detail
             )
+            assignment.topics = reviewAssignment.topics
 
             // Link assignment to course
             assignment.course = course
@@ -430,9 +456,10 @@ struct ReviewAssignment: Identifiable {
     var type: String       // "Exam", "Quiz", "HW", "Project"
     var isSelected: Bool
 
-    // Not shown on this screen — just carried from the scan through to the saved Assignment.
+    // Not shown here, just carried through to the saved Assignment
     var leadDays: Int? = nil
     var detail: String? = nil
+    var topics: [String]? = nil
 }
 
 // MARK: - Assignment Row Component
@@ -458,9 +485,10 @@ struct ReviewAssignmentRow: View {
                     .font(.body)
                     .foregroundColor(assignment.isSelected ? .primary : .secondary)
 
-                Text("\(formatDisplayDate(assignment.date)) · \(assignment.type)")
+                Text(detailLine())
                     .font(.caption)
                     .foregroundColor(.secondary)
+                    .lineLimit(2)
             }
 
             Spacer()
@@ -475,6 +503,22 @@ struct ReviewAssignmentRow: View {
         .onTapGesture {
             onTap()
         }
+    }
+
+    // e.g. "Feb 12 · Exam · Chapters 1–4, cell membrane"
+    private func detailLine() -> String {
+        var date = formatDisplayDate(assignment.date)
+
+        // The syllabus only gave a week, so the date is that week's Monday, not the real day
+        if let detail = assignment.detail, detail.hasPrefix("Week of") {
+            date = "Week of " + date
+        }
+
+        var line = "\(date) · \(assignment.type)"
+        if let topics = assignment.topics, !topics.isEmpty {
+            line += " · " + topics.joined(separator: ", ")
+        }
+        return line
     }
 
     // Convert "2025-02-12" to "Feb 12"

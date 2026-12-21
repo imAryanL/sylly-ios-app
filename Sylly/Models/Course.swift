@@ -19,11 +19,17 @@ class Course {
     var createdAt: Date // exact date and time this course was created
     var hasError: Bool  // indicates if scanning the syllabus had an error
 
-    // Pulled off the syllabus when it states them. nil means it didn't say,
-    // and the Course Info row hides whatever is nil.
+    // From the syllabus scan; nil = it didn't say
     var latePolicy: String?
     var officeHours: String?
     var gradingBreakdown: String?
+    var professorName: String?
+    var professorEmail: String?
+    var teachingAssistants: [ParsedTA]?
+    var classTimes: String?
+    var absenceLimit: String?
+    var gradeWeights: [ParsedGradeWeight]?
+    var syllabusText: String?   // the whole scanned text
 
     // The Canvas course this is linked to, e.g. "course_2566731". nil = not linked to Canvas
     var canvasCourseID: String?

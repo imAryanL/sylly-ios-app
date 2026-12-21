@@ -22,6 +22,7 @@
 		926603762F29493A006D0863 /* ScheduleCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 926603752F29493A006D0863 /* ScheduleCard.swift */; };
 		926603782F29495D006D0863 /* EmptyScheduleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 926603772F29495D006D0863 /* EmptyScheduleView.swift */; };
 		928A79E82F29FCB6008AE582 /* CourseDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 928A79E72F29FCB6008AE582 /* CourseDetailView.swift */; };
+		92C1A0012F80000000AA0001 /* ClassInfoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92C1A0022F80000000AA0002 /* ClassInfoView.swift */; };
 		92958C892F4AD1F000C12F6D /* AddAssignmentSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92958C882F4AD1F000C12F6D /* AddAssignmentSheet.swift */; };
 		929B182930CCCE4900D42746 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 929B182830CCCE4900D42746 /* WidgetKit.framework */; };
 		929B182B30CCCE4900D42746 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 929B182A30CCCE4900D42746 /* SwiftUI.framework */; };
@@ -93,6 +94,7 @@
 		926603732F2948E1006D0863 /* WeekStripView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekStripView.swift; sourceTree = "<group>"; };
 		926603752F29493A006D0863 /* ScheduleCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleCard.swift; sourceTree = "<group>"; };
 		926603772F29495D006D0863 /* EmptyScheduleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyScheduleView.swift; sourceTree = "<group>"; };
+		92C1A0022F80000000AA0002 /* ClassInfoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClassInfoView.swift; sourceTree = "<group>"; };
 		928A79E72F29FCB6008AE582 /* CourseDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseDetailView.swift; sourceTree = "<group>"; };
 		92958C882F4AD1F000C12F6D /* AddAssignmentSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddAssignmentSheet.swift; sourceTree = "<group>"; };
 		929B182030CCCAA800D42746 /* SyllyRelease.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SyllyRelease.entitlements; sourceTree = "<group>"; };
@@ -304,6 +306,7 @@
 			children = (
 				92958C882F4AD1F000C12F6D /* AddAssignmentSheet.swift */,
 				928A79E72F29FCB6008AE582 /* CourseDetailView.swift */,
+				92C1A0022F80000000AA0002 /* ClassInfoView.swift */,
 				92F1E50A2F2ADFD100A14A6D /* AssignmentListView.swift */,
 				92F1E50C2F2AF8F900A14A6D /* AssignmentDetailRow.swift */,
 				92F1E50E2F2AFBA700A14A6D /* EmptyCourseView.swift */,
@@ -486,6 +489,7 @@
 				92F1E50B2F2ADFD100A14A6D /* AssignmentListView.swift in Sources */,
 				92FA7A142F4D2F3000A4B2E6 /* SplashView.swift in Sources */,
 				928A79E82F29FCB6008AE582 /* CourseDetailView.swift in Sources */,
+				92C1A0012F80000000AA0001 /* ClassInfoView.swift in Sources */,
 				924B9EDF2F274080001C7C66 /* Assignment.swift in Sources */,
 				92F1E50F2F2AFBA700A14A6D /* EmptyCourseView.swift in Sources */,
 				926603762F29493A006D0863 /* ScheduleCard.swift in Sources */,

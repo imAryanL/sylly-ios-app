@@ -17,7 +17,7 @@ import UIKit
 class ClaudeService {
 
     // MARK: - API Configuration
-    private let apiURL = "https://sylly-proxy.aryanl.workers.dev/scan"
+    private let apiURL = "https://sylly-proxy.aryanl.workers.dev/scan-v2"
 
     // MARK: - Main Function: Parse Syllabus
     // Takes raw text from OCR and returns structured course data
@@ -122,9 +122,15 @@ struct ParsedSyllabus: Codable {
     var latePolicy: String? = nil
     var officeHours: String? = nil
     var gradingBreakdown: String? = nil
+    var professorName: String? = nil
+    var professorEmail: String? = nil
+    var teachingAssistants: [ParsedTA]? = nil
+    var classTimes: String? = nil
+    var absenceLimit: String? = nil
+    var gradeWeights: [ParsedGradeWeight]? = nil
+    var syllabusText: String? = nil   // set by the app, not Claude, so not in CodingKeys
 
-    // This maps JSON keys to Swift properties 
-    // CodingKey tells Swift how to translate JSON keys to Swift Property names
+    // JSON snake_case keys → Swift names
     enum CodingKeys: String, CodingKey {
         case courseName = "course_name"
         case courseCode = "course_code"
@@ -132,7 +138,23 @@ struct ParsedSyllabus: Codable {
         case latePolicy = "late_policy"
         case officeHours = "office_hours"
         case gradingBreakdown = "grading_breakdown"
+        case professorName = "professor_name"
+        case professorEmail = "professor_email"
+        case teachingAssistants = "teaching_assistants"
+        case classTimes = "class_times"
+        case absenceLimit = "absence_limit"
+        case gradeWeights = "grade_weights"
     }
+}
+
+struct ParsedTA: Codable {
+    let name: String
+    var email: String? = nil
+}
+
+struct ParsedGradeWeight: Codable {
+    let category: String
+    let percent: Double   // Double so "12.5" decodes too
 }
 
 struct ParsedAssignment: Codable {
@@ -144,6 +166,7 @@ struct ParsedAssignment: Codable {
     // body built from the title alone.
     var leadDays: Int? = nil
     var detail: String? = nil
+    var topics: [String]? = nil   // exams + quizzes only
 
     enum CodingKeys: String, CodingKey {
         case title
@@ -151,6 +174,7 @@ struct ParsedAssignment: Codable {
         case type
         case leadDays = "lead_days"
         case detail
+        case topics
     }
 }
 
