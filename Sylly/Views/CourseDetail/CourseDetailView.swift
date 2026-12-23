@@ -153,10 +153,13 @@ struct CourseDetailView: View {
                 // Keeps the full name instead of truncating
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text(course.code)
-                .font(.subheadline)
-                .fontWeight(.bold)
-                .foregroundColor(.secondary)
+            // The code is optional for a course added by hand
+            if !course.code.isEmpty {
+                Text(course.code)
+                    .font(.subheadline)
+                    .fontWeight(.bold)
+                    .foregroundColor(.secondary)
+            }
 
             HStack(spacing: 0) {
                 Text("\(totalAssignments) Assignments • ")

@@ -213,7 +213,7 @@ struct CanvasMatchView: View {
             .padding(.leading, 6)
 
             if picks[group.courseKey] == nil {
-                Text("Not in Sylly yet. Scan its syllabus to add it.")
+                Text("Not in Sylly yet. Scan its syllabus or add it manually.")
                     .font(.footnote)
                     .foregroundColor(.secondary)
             }

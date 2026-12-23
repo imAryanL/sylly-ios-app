@@ -28,6 +28,8 @@ struct ScannerView: View {
     @State private var showDocumentScanner = false  // Shows Apple's multi-page scanner
     @State private var showPhotoLibrary = false     // Shows photo picker (multi-select)
     @State private var showFilePicker = false       // Shows Files app picker for PDFs
+    @State private var showAddCourse = false        // Shows the New course sheet
+    @State private var newCourse: Course?           // The course just added by hand, opens its page
     @State private var capturedPages: [ScannedPage]   // All scanned/selected/imported pages
     @State private var selectedPage = 0             // Which page the carousel is showing
     @State private var showRescanAlert = false      // Confirms throwing away every page
@@ -73,6 +75,10 @@ struct ScannerView: View {
                 }
             }
             .background(AppColors.background)
+            // Opens when newCourse is set. Going back sets it to nil again.
+            .navigationDestination(item: $newCourse) { course in
+                CourseDetailView(course: course, navigationState: $navigationState)
+            }
             // Rescan drops every page, so this is the one worth confirming.
             .confirmationDialog(
                 "Discard \(capturedPages.count) page\(capturedPages.count == 1 ? "" : "s")?",
@@ -87,6 +93,11 @@ struct ScannerView: View {
                 }
                 Button("Cancel", role: .cancel) { }
             }
+        }
+
+        // Leaving the tab closes the course page, so Scan always opens on its cards
+        .onDisappear {
+            newCourse = nil
         }
 
         // MARK: - Reset After Flow Completes
@@ -128,6 +139,13 @@ struct ScannerView: View {
             Text(importErrorMessage)
         }
 
+        // MARK: - Add Course Sheet
+        .sheet(isPresented: $showAddCourse) {
+            AddCourseSheet(onAdded: { course in
+                newCourse = course
+            })
+        }
+
         // MARK: - File Picker Sheet
         // Opens the Files app so users can pick a PDF syllabus
         .sheet(isPresented: $showFilePicker) {
@@ -137,6 +155,47 @@ struct ScannerView: View {
                 showError: $showImportError
             )
         }
+    }
+
+    // MARK: - Add Course Row
+    // For adding a course by hand. Lighter than the blue cards, since it isn't a scan.
+    private var addCourseRow: some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            showAddCourse = true
+        } label: {
+            HStack(spacing: 12) {
+                Image(decorative: "SyllyUmbrella")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 50, height: 50)
+                    // White in dark mode too, so the navy umbrella shows
+                    .background(Color.white)
+                    .cornerRadius(10)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Can't upload your syllabus?")
+                        .font(.headline)
+                        .foregroundColor(.primary)
+                    Text("Add a course manually")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                }
+
+                Spacer()
+
+                Image(systemName: AppIcons.chevronRight)
+                    .foregroundColor(.gray)
+            }
+            .padding(.vertical, 10)
+            .padding(.horizontal, 16)
+            .background(Color(UIColor.secondarySystemBackground))
+            .cornerRadius(14)
+        }
+        .buttonStyle(PressableButtonStyle())
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+        .background(Color(UIColor.systemBackground))
     }
 
     // MARK: - Launch Pad View
@@ -188,6 +247,10 @@ struct ScannerView: View {
             .padding(.vertical)
         }
         .background(Color(UIColor.systemBackground))
+        // Pinned above the tab bar, so it shows on every iPhone size
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            addCourseRow
+        }
     }
 
     // MARK: - Scanner Card Helper
@@ -223,7 +286,7 @@ struct ScannerView: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 20)
+            .padding(.vertical, 14)
             .padding(.horizontal, 16)
             // Gradient sits under the content so it doesn't wash out the text.
             .background(

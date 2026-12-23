@@ -21,7 +21,7 @@ struct EmptyCourseView: View {
                 .font(.title2)
                 .fontWeight(.semibold)
 
-            Text("Add one from the ••• menu\nat the top of this page")
+            Text("Tap the ••• menu at the top right\nto add one")
                 .font(.subheadline)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)

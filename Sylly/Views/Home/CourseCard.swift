@@ -24,9 +24,12 @@ struct CourseCard: View {
             
             // Course info
             VStack(alignment: .leading, spacing: 4) {
-                Text(course.code)
-                    .font(.caption)
-                    .foregroundColor(AppColors.primary)
+                // The code is optional for a course added by hand
+                if !course.code.isEmpty {
+                    Text(course.code)
+                        .font(.caption)
+                        .foregroundColor(AppColors.primary)
+                }
                 
                 Text(course.name)
                     .font(.headline)
