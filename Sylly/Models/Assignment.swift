@@ -30,6 +30,10 @@ class Assignment {
     var detail: String?
     var topics: [String]?   // exams + quizzes, for the exam prep plan
 
+    // An exam's study plan, one session per day. Deleting the exam deletes these too.
+    @Relationship(deleteRule: .cascade, inverse: \StudySession.exam)
+    var studySessions: [StudySession]?
+
     // Midnight means no time was given — a scan only ever fills in the date.
     // Computed, so SwiftData doesn't store it; it just reads dueDate.
     var hasTime: Bool {

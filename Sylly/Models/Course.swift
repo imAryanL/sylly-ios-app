@@ -35,7 +35,7 @@ class Course {
     var canvasCourseID: String?
 
     // 'Relationship' - connection to other data, the setup process for a new Course
-    @Relationship(deleteRule: .cascade)   // 'cascade' means if you delete the Course, all its Assignments are deleted too
+    @Relationship(deleteRule: .cascade, inverse: \Assignment.course)   // 'cascade' means if you delete the Course, all its Assignments are deleted too
     var assignments: [Assignment] = []   // each course has a list of assignments, right now the assignment list is empty
     
     

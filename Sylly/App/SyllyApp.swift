@@ -21,7 +21,7 @@ struct SyllyApp: App {
 
     init() {
         let config = ModelConfiguration(groupContainer: .none)
-        container = try! ModelContainer(for: Course.self, Assignment.self, configurations: config)
+        container = try! ModelContainer(for: Course.self, Assignment.self, StudySession.self, configurations: config)
     }
 
     var body: some Scene {

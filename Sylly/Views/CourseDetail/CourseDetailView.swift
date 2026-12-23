@@ -20,6 +20,8 @@ struct CourseDetailView: View {
     @State private var selectedAssignment: Assignment?
     @State private var showAddAssignmentSheet = false
     @State private var showClassInfo = false
+    @State private var examToPlan: Assignment?      // opens the setup sheet
+    @State private var examWithPlan: Assignment?    // opens the plan screen
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -45,6 +47,9 @@ struct CourseDetailView: View {
                             course: course,
                             onAssignmentTap: { assignment in
                                 selectedAssignment = assignment
+                            },
+                            onPlanTap: { exam in
+                                openPlan(for: exam)
                             }
                         )
                     }
@@ -119,6 +124,16 @@ struct CourseDetailView: View {
             EditAssignmentDetailSheet(assignment: assignment)
         }
 
+        // MARK: - Study Plan
+        .sheet(item: $examToPlan) { exam in
+            StudyPlanSheet(exam: exam, onCreated: {
+                examWithPlan = exam
+            })
+        }
+        .navigationDestination(item: $examWithPlan) { exam in
+            StudyPlanView(exam: exam)
+        }
+
         // MARK: - Delete Confirmation Alert
         .alert("Delete Course?", isPresented: $showDeleteAlert) {
             Button("Cancel", role: .cancel) { }
@@ -188,6 +203,16 @@ struct CourseDetailView: View {
 
     private var classInfo: ClassInfo {
         ClassInfo(course: course)
+    }
+
+    // Opens the plan if the exam has one, otherwise the sheet to make it
+    private func openPlan(for exam: Assignment) {
+        let sessions = exam.studySessions ?? []
+        if sessions.isEmpty {
+            examToPlan = exam
+        } else {
+            examWithPlan = exam
+        }
     }
 
     // MARK: - Delete Course Function

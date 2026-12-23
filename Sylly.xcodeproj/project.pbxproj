@@ -17,12 +17,15 @@
 		924B9EDB2F26FDF5001C7C66 /* Constants.swift in Sources */ = {isa = PBXBuildFile; fileRef = 924B9EDA2F26FDF5001C7C66 /* Constants.swift */; };
 		924B9EDD2F2731E6001C7C66 /* Course.swift in Sources */ = {isa = PBXBuildFile; fileRef = 924B9EDC2F2731E6001C7C66 /* Course.swift */; };
 		924B9EDF2F274080001C7C66 /* Assignment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 924B9EDE2F274080001C7C66 /* Assignment.swift */; };
+		92E1A0032F90000000AA0003 /* StudySession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E1A0042F90000000AA0004 /* StudySession.swift */; };
 		926603722F2948BC006D0863 /* ScheduleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 926603712F2948BC006D0863 /* ScheduleView.swift */; };
 		926603742F2948E1006D0863 /* WeekStripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 926603732F2948E1006D0863 /* WeekStripView.swift */; };
 		926603762F29493A006D0863 /* ScheduleCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 926603752F29493A006D0863 /* ScheduleCard.swift */; };
 		926603782F29495D006D0863 /* EmptyScheduleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 926603772F29495D006D0863 /* EmptyScheduleView.swift */; };
 		928A79E82F29FCB6008AE582 /* CourseDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 928A79E72F29FCB6008AE582 /* CourseDetailView.swift */; };
 		92C1A0012F80000000AA0001 /* ClassInfoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92C1A0022F80000000AA0002 /* ClassInfoView.swift */; };
+		92E1A0072F90000000AA0007 /* StudyPlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E1A0082F90000000AA0008 /* StudyPlanView.swift */; };
+		92E1A0092F90000000AA0009 /* StudyPlanSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E1A00A2F90000000AA000A /* StudyPlanSheet.swift */; };
 		92958C892F4AD1F000C12F6D /* AddAssignmentSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92958C882F4AD1F000C12F6D /* AddAssignmentSheet.swift */; };
 		929B182930CCCE4900D42746 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 929B182830CCCE4900D42746 /* WidgetKit.framework */; };
 		929B182B30CCCE4900D42746 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 929B182A30CCCE4900D42746 /* SwiftUI.framework */; };
@@ -32,6 +35,7 @@
 		92A1DB332F28373F0009D82F /* EmptyHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A1DB322F28373F0009D82F /* EmptyHomeView.swift */; };
 		92A1DB352F283C430009D82F /* CourseCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A1DB342F283C430009D82F /* CourseCard.swift */; };
 		92BEED682F491F9900866AE0 /* CalendarService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92BEED672F491F9900866AE0 /* CalendarService.swift */; };
+		92E1A0052F90000000AA0005 /* StudyPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E1A0062F90000000AA0006 /* StudyPlanner.swift */; };
 		92C4A0022F60000100CA0001 /* CanvasService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92C4A0012F60000100CA0001 /* CanvasService.swift */; };
 		92C4A0042F60000100CA0001 /* CanvasConnectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92C4A0032F60000100CA0001 /* CanvasConnectView.swift */; };
 		92C4A0062F60000100CA0001 /* CanvasMatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92C4A0052F60000100CA0001 /* CanvasMatchView.swift */; };
@@ -91,11 +95,14 @@
 		924B9EDA2F26FDF5001C7C66 /* Constants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Constants.swift; sourceTree = "<group>"; };
 		924B9EDC2F2731E6001C7C66 /* Course.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Course.swift; sourceTree = "<group>"; };
 		924B9EDE2F274080001C7C66 /* Assignment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Assignment.swift; sourceTree = "<group>"; };
+		92E1A0042F90000000AA0004 /* StudySession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudySession.swift; sourceTree = "<group>"; };
 		926603712F2948BC006D0863 /* ScheduleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleView.swift; sourceTree = "<group>"; };
 		926603732F2948E1006D0863 /* WeekStripView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekStripView.swift; sourceTree = "<group>"; };
 		926603752F29493A006D0863 /* ScheduleCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleCard.swift; sourceTree = "<group>"; };
 		926603772F29495D006D0863 /* EmptyScheduleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyScheduleView.swift; sourceTree = "<group>"; };
 		92C1A0022F80000000AA0002 /* ClassInfoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClassInfoView.swift; sourceTree = "<group>"; };
+		92E1A0082F90000000AA0008 /* StudyPlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyPlanView.swift; sourceTree = "<group>"; };
+		92E1A00A2F90000000AA000A /* StudyPlanSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyPlanSheet.swift; sourceTree = "<group>"; };
 		928A79E72F29FCB6008AE582 /* CourseDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseDetailView.swift; sourceTree = "<group>"; };
 		92958C882F4AD1F000C12F6D /* AddAssignmentSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddAssignmentSheet.swift; sourceTree = "<group>"; };
 		929B182030CCCAA800D42746 /* SyllyRelease.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SyllyRelease.entitlements; sourceTree = "<group>"; };
@@ -109,6 +116,7 @@
 		92A1DB322F28373F0009D82F /* EmptyHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyHomeView.swift; sourceTree = "<group>"; };
 		92A1DB342F283C430009D82F /* CourseCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseCard.swift; sourceTree = "<group>"; };
 		92BEED672F491F9900866AE0 /* CalendarService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarService.swift; sourceTree = "<group>"; };
+		92E1A0062F90000000AA0006 /* StudyPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyPlanner.swift; sourceTree = "<group>"; };
 		92C4A0012F60000100CA0001 /* CanvasService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasService.swift; sourceTree = "<group>"; };
 		92C4A0032F60000100CA0001 /* CanvasConnectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasConnectView.swift; sourceTree = "<group>"; };
 		92C4A0052F60000100CA0001 /* CanvasMatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasMatchView.swift; sourceTree = "<group>"; };
@@ -227,6 +235,7 @@
 			children = (
 				924B9EDC2F2731E6001C7C66 /* Course.swift */,
 				924B9EDE2F274080001C7C66 /* Assignment.swift */,
+				92E1A0042F90000000AA0004 /* StudySession.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -249,6 +258,7 @@
 			children = (
 				92F9A13C304548FA0008CD2C /* NotificationService.swift */,
 				92BEED672F491F9900866AE0 /* CalendarService.swift */,
+				92E1A0062F90000000AA0006 /* StudyPlanner.swift */,
 				92232DF12F307E5D00566758 /* ScannerService.swift */,
 				92DF49ED2F31998E00AC2350 /* ClaudeService.swift */,
 				92C4A0012F60000100CA0001 /* CanvasService.swift */,
@@ -310,6 +320,8 @@
 				92958C882F4AD1F000C12F6D /* AddAssignmentSheet.swift */,
 				928A79E72F29FCB6008AE582 /* CourseDetailView.swift */,
 				92C1A0022F80000000AA0002 /* ClassInfoView.swift */,
+				92E1A0082F90000000AA0008 /* StudyPlanView.swift */,
+				92E1A00A2F90000000AA000A /* StudyPlanSheet.swift */,
 				92F1E50A2F2ADFD100A14A6D /* AssignmentListView.swift */,
 				92F1E50C2F2AF8F900A14A6D /* AssignmentDetailRow.swift */,
 				92F1E50E2F2AFBA700A14A6D /* EmptyCourseView.swift */,
@@ -480,6 +492,7 @@
 				92A1DB332F28373F0009D82F /* EmptyHomeView.swift in Sources */,
 				92958C892F4AD1F000C12F6D /* AddAssignmentSheet.swift in Sources */,
 				92BEED682F491F9900866AE0 /* CalendarService.swift in Sources */,
+				92E1A0052F90000000AA0005 /* StudyPlanner.swift in Sources */,
 				92DB6FF82F2DA12C008C8FDE /* ScannerView.swift in Sources */,
 				92DF49EE2F31998E00AC2350 /* ClaudeService.swift in Sources */,
 				92C4A0022F60000100CA0001 /* CanvasService.swift in Sources */,
@@ -494,7 +507,10 @@
 				92FA7A142F4D2F3000A4B2E6 /* SplashView.swift in Sources */,
 				928A79E82F29FCB6008AE582 /* CourseDetailView.swift in Sources */,
 				92C1A0012F80000000AA0001 /* ClassInfoView.swift in Sources */,
+				92E1A0072F90000000AA0007 /* StudyPlanView.swift in Sources */,
+				92E1A0092F90000000AA0009 /* StudyPlanSheet.swift in Sources */,
 				924B9EDF2F274080001C7C66 /* Assignment.swift in Sources */,
+				92E1A0032F90000000AA0003 /* StudySession.swift in Sources */,
 				92F1E50F2F2AFBA700A14A6D /* EmptyCourseView.swift in Sources */,
 				926603762F29493A006D0863 /* ScheduleCard.swift in Sources */,
 				926603742F2948E1006D0863 /* WeekStripView.swift in Sources */,

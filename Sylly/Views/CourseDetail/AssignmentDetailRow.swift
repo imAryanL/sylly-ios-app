@@ -11,6 +11,10 @@ struct AssignmentDetailRow: View {
     let isCompleted: Bool
     let onTap: () -> Void
 
+    // "Make a study plan" or "View study plan". nil = no button, which is most rows
+    var planButtonTitle: String? = nil
+    var onPlanTap: () -> Void = { }
+
     var body: some View {
         // Top aligned so the icon stays with the title when it wraps
         HStack(alignment: .top, spacing: 12) {
@@ -40,6 +44,10 @@ struct AssignmentDetailRow: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
                     .lineLimit(2)
+
+                if let planButtonTitle = planButtonTitle {
+                    planButton(planButtonTitle)
+                }
             }
 
             Spacer()
@@ -53,6 +61,22 @@ struct AssignmentDetailRow: View {
         .onTapGesture {
             onTap()
         }
+    }
+
+    // MARK: - Study Plan Button
+    private func planButton(_ title: String) -> some View {
+        Button(action: onPlanTap) {
+            Text(title)
+                .font(.subheadline)
+                .fontWeight(.semibold)
+                .foregroundColor(ClassInfoColors.navy)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(ClassInfoColors.card)
+                .clipShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .padding(.top, 8)
     }
 
     private func typeIcon() -> String {

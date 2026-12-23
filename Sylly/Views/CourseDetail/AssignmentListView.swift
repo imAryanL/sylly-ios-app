@@ -10,6 +10,7 @@ import SwiftUI
 struct AssignmentListView: View {
     let course: Course
     let onAssignmentTap: (Assignment) -> Void
+    let onPlanTap: (Assignment) -> Void
 
     private var upcomingAssignments: [Assignment] {
         let today = Calendar.current.startOfDay(for: Date())
@@ -34,6 +35,37 @@ struct AssignmentListView: View {
             return a.dueDate < b.dueDate
         }
         return a.title.localizedStandardCompare(b.title) == .orderedAscending
+    }
+
+    // MARK: - Study Plan Button
+    // The soonest exam after today. On exam day there are no days left to plan.
+    private var nextExam: Assignment? {
+        for assignment in upcomingAssignments {
+            // The scan saves "exam", adding by hand saves "Exam"
+            let isExam = assignment.type.lowercased() == "exam"
+            let isToday = Calendar.current.isDateInToday(assignment.dueDate)
+            if isExam && !isToday {
+                return assignment
+            }
+        }
+        return nil
+    }
+
+    // nil means this row gets no button
+    private func planButtonTitle(for assignment: Assignment) -> String? {
+        // Overdue and completed exams are over, so there's nothing left to study for
+        if !upcomingAssignments.contains(assignment) {
+            return nil
+        }
+        // Any exam with a plan can open it, not just the next one
+        let sessions = assignment.studySessions ?? []
+        if !sessions.isEmpty {
+            return "View study plan"
+        }
+        if assignment.id == nextExam?.id {
+            return "Make a study plan"
+        }
+        return nil
     }
 
     var body: some View {
@@ -74,7 +106,9 @@ struct AssignmentListView: View {
                 AssignmentDetailRow(
                     assignment: assignment,
                     isCompleted: isCompleted,
-                    onTap: { onAssignmentTap(assignment) }
+                    onTap: { onAssignmentTap(assignment) },
+                    planButtonTitle: planButtonTitle(for: assignment),
+                    onPlanTap: { onPlanTap(assignment) }
                 )
                 if assignment.id != assignments.last?.id {
                     Divider()
@@ -102,6 +136,6 @@ struct AssignmentListView: View {
     course.assignments = [overdueAssignment, upcomingAssignment, completedAssignment]
 
     return ScrollView {
-        AssignmentListView(course: course, onAssignmentTap: { _ in })
+        AssignmentListView(course: course, onAssignmentTap: { _ in }, onPlanTap: { _ in })
     }
 }
