@@ -23,6 +23,9 @@ struct LoadingView: View {
     // Which half of the scan is running. Drives the title and the subtitle.
     @State private var phase: ScanPhase = .reading
 
+    // The page being read right now, for "Page 3 of 20"
+    @State private var currentPage = 1
+
     // Stores any error that occurs
     @State private var errorMessage: String?
 
@@ -52,6 +55,7 @@ struct LoadingView: View {
 
                 Text(phaseDetail)
                     .font(.subheadline)
+                    .monospacedDigit()
                     .foregroundColor(.secondary)
                     .multilineTextAlignment(.center)
             }
@@ -141,10 +145,13 @@ struct LoadingView: View {
                 // Step 1: OCR - Extract text from all scanned pages
                 await MainActor.run {
                     phase = .reading
+                    currentPage = 1
                 }
 
                 let scannerService = ScannerService()
-                let extractedText = try await scannerService.extractText(from: pages)
+                let extractedText = try await scannerService.extractText(from: pages) { pageNumber in
+                    currentPage = pageNumber
+                }
 
                 // Step 2: Claude API - Parse the text
                 await MainActor.run {
@@ -181,9 +188,9 @@ struct LoadingView: View {
             if pages.count == 1 {
                 return "1 page"
             }
-            return "\(pages.count) pages"
+            return "Page \(currentPage) of \(pages.count)"
         }
-        return "Dates, titles and course info"
+        return "Dates, titles, and course info"
     }
 }
 
@@ -202,7 +209,10 @@ enum ScanPhase: Equatable {
 
 // MARK: - Scanning Document
 // A page outline with a light bar sweeping down it, brightening the lines it passes.
-private struct ScanningDocument: View {
+// The study guide upload uses it too.
+struct ScanningDocument: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     // -1 is above the page, 1 is below it.
     @State private var sweep: CGFloat = -1
 
@@ -235,6 +245,11 @@ private struct ScanningDocument: View {
         }
         .frame(width: pageWidth, height: pageHeight)
         .onAppear {
+            // Reduce Motion: the light bar stays in the middle of the page
+            if reduceMotion {
+                sweep = 0
+                return
+            }
             // withAnimation inside onAppear, so the repeat cannot capture a settling layout.
             withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) {
                 sweep = 1

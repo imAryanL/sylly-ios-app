@@ -11,7 +11,8 @@ import Vision
 
 // MARK: - Scanned Page
 // One page from the camera, photos or a PDF
-struct ScannedPage {
+// nonisolated = it can be made in the background too
+nonisolated struct ScannedPage {
     let image: UIImage
     var pdfText: String? = nil    // Only PDFs have this
 
@@ -32,10 +33,19 @@ class ScannerService {
     // Uses a PDF page's own text when it has some, and OCR for everything else
     // Returns one big combined string with all the text from every page
     // findHandwriting also looks for notes a professor wrote on top of a typed PDF
-    func extractText(from pages: [ScannedPage], findHandwriting: Bool = false) async throws -> String {
+    // onPage gives back the page it's on, for "Page 3 of 20"
+    func extractText(
+        from pages: [ScannedPage],
+        findHandwriting: Bool = false,
+        onPage: (Int) -> Void = { _ in }
+    ) async throws -> String {
         var allText: [String] = []
+        var pageNumber = 0
 
         for page in pages {
+            pageNumber += 1
+            onPage(pageNumber)
+
             if page.hasRealText, let pdfText = page.pdfText {
                 allText.append(pdfText)
                 if findHandwriting {
@@ -103,6 +113,8 @@ class ScannerService {
     // I call this function from other parts of the app when I need to scan an image
     // - async: This takes time to run, so my app won't freeze while processing
     // - throws: If something goes wrong, I throw an error
+    // - @concurrent: Runs in the background. Without it the loading animation freezes.
+    @concurrent
     func extractText(from image: UIImage) async throws -> String {
         
         // Step 1: Convert UIImage to CGImage

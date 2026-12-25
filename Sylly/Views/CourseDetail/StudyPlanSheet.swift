@@ -34,6 +34,8 @@ struct StudyPlanSheet: View {
     @State private var guideName: String = ""
     @State private var guideTopics: [ParsedTopic] = []   // what Claude found. Empty = no guide yet
     @State private var isReading: Bool = false
+    @State private var isFindingTopics: Bool = false   // the pages are read, now it's Claude's turn
+    @State private var currentPage: Int = 1   // the page being read right now
 
     @State private var showFilePicker: Bool = false
     @State private var showCamera: Bool = false
@@ -59,9 +61,7 @@ struct StudyPlanSheet: View {
                 if !isEditing {
                     studyGuideSection
                 }
-                if !isReading {
-                    topicsSection
-                }
+                topicsSection
             }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(isEditing ? "Edit study plan" : "Study plan")
@@ -105,7 +105,10 @@ struct StudyPlanSheet: View {
         .sheet(isPresented: $showFilePicker) {
             FilePicker(
                 isStudyGuide: true,
-                onFileName: { name in guideName = name },
+                onFileName: { name in
+                    guideName = name
+                    showLoading()
+                },
                 capturedPages: $guidePages,
                 errorMessage: $guideErrorMessage,
                 showError: $showGuideError
@@ -158,7 +161,11 @@ struct StudyPlanSheet: View {
     private var studyGuideSection: some View {
         Section {
             if isReading {
-                ReadingGuideCard()
+                ReadingGuideCard(
+                    isFindingTopics: isFindingTopics,
+                    currentPage: currentPage,
+                    pageCount: guidePages.count
+                )
             } else if guideTopics.isEmpty {
                 UploadGuideCard(
                     onPDF: { showFilePicker = true },
@@ -175,48 +182,64 @@ struct StudyPlanSheet: View {
     // MARK: - Topics
     private var topicsSection: some View {
         Section {
-            ForEach(topics, id: \.self) { topic in
-                HStack(spacing: 12) {
-                    Button(action: { removeTopic(topic) }) {
-                        Image(systemName: "minus.circle.fill")
-                            .font(.title3)
-                            .foregroundColor(.red)
-                    }
-                    .buttonStyle(.borderless)   // only the minus removes it, not the whole row
-                    .accessibilityLabel("Remove \(topic)")
-
-                    Text(topic)
-                }
-            }
-
-            HStack(spacing: 12) {
-                Button(action: {
-                    isTyping = true
-                    addTopic()
-                }) {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.title3)
-                        .foregroundColor(.green)
-                }
-                .buttonStyle(.borderless)
-                .accessibilityLabel("Add topic")
-
-                TextField("Add a topic", text: $newTopic)
-                    .focused($isTyping)
-                    .submitLabel(.done)
-                    .onSubmit {
-                        addTopic()
-                    }
+            // Same section for both, so the gray rows fade into the topics
+            if isReading {
+                GrayTopicRows()
+            } else {
+                topicRows
+                addTopicRow
             }
         } header: {
             Text(topicsHeader)
                 .textCase(nil)
         } footer: {
-            if topics.isEmpty {
+            if isReading {
+                EmptyView()
+            } else if topics.isEmpty {
                 Text("Add what your professor said will be on it, like chapters or units.")
             } else {
                 Text("Take out anything that won't be on it.")
             }
+        }
+    }
+
+    // Each topic with its minus button
+    private var topicRows: some View {
+        ForEach(topics, id: \.self) { topic in
+            HStack(spacing: 12) {
+                Button(action: { removeTopic(topic) }) {
+                    Image(systemName: "minus.circle.fill")
+                        .font(.title3)
+                        .foregroundColor(.red)
+                }
+                .buttonStyle(.borderless)   // only the minus removes it, not the whole row
+                .accessibilityLabel("Remove \(topic)")
+
+                Text(topic)
+            }
+        }
+    }
+
+    // The green plus and the text box
+    private var addTopicRow: some View {
+        HStack(spacing: 12) {
+            Button(action: {
+                isTyping = true
+                addTopic()
+            }) {
+                Image(systemName: "plus.circle.fill")
+                    .font(.title3)
+                    .foregroundColor(.green)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Add topic")
+
+            TextField("Add a topic", text: $newTopic)
+                .focused($isTyping)
+                .submitLabel(.done)
+                .onSubmit {
+                    addTopic()
+                }
         }
     }
 
@@ -249,14 +272,19 @@ struct StudyPlanSheet: View {
             return
         }
 
-        isTyping = false
-        withAnimation {
-            isReading = true
-        }
+        showLoading()
 
         Task {
             do {
-                let text = try await ScannerService().extractText(from: guidePages, findHandwriting: true)
+                // Step 1: Read the text on every page
+                let text = try await ScannerService().extractText(from: guidePages, findHandwriting: true) { pageNumber in
+                    currentPage = pageNumber
+                }
+
+                // Step 2: Claude sorts it into topics
+                withAnimation {
+                    isFindingTopics = true
+                }
                 let guide = try await ClaudeService().sortStudyGuide(from: text)
                 if guide.topics.isEmpty {
                     showGuideProblem("Sylly couldn't find any topics in that. Try another file, or add your topics by hand.")
@@ -269,6 +297,16 @@ struct StudyPlanSheet: View {
                 print("Study guide failed: \(error)")
                 showGuideProblem("Sylly couldn't read that study guide. Check your internet and try again.")
             }
+        }
+    }
+
+    // A PDF calls this as soon as it's picked, photos once they're ready to read
+    private func showLoading() {
+        isTyping = false
+        isFindingTopics = false
+        currentPage = 1
+        withAnimation {
+            isReading = true
         }
     }
 
@@ -408,7 +446,7 @@ struct StudyPlanSheet: View {
     private var topicsHeader: String {
         if isEditing {
             return "Topics"
-        } else if !guideTopics.isEmpty {
+        } else if isReading || !guideTopics.isEmpty {
             return "From your study guide"
         } else if topics.isEmpty {
             return "No study guide? Add your topics"
@@ -435,7 +473,7 @@ struct UploadGuideCard: View {
             Image(decorative: "SyllyReading")
                 .resizable()
                 .scaledToFit()
-                .frame(width: 64, height: 64)
+                .frame(width: 88, height: 88)
 
             VStack(spacing: 4) {
                 Text("Upload your study guide")
@@ -479,26 +517,75 @@ struct UploadGuideCard: View {
 }
 
 // MARK: - Reading Card
+// The page being scanned, same animation as the syllabus scanner but smaller
 struct ReadingGuideCard: View {
+
+    let isFindingTopics: Bool
+    let currentPage: Int
+    let pageCount: Int   // 0 until the PDF is turned into pages
+
     var body: some View {
-        VStack(spacing: 10) {
-            Image(decorative: "SyllyReading")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 64, height: 64)
-            Text("Reading your study guide")
-                .font(.headline)
-                .foregroundColor(ClassInfoColors.navy)
-            Text("Longer ones take a little more time.")
-                .font(.subheadline)
-                .foregroundColor(ClassInfoColors.navy)
-            ProgressView()
-                .tint(ClassInfoColors.pill)
-                .padding(.top, 4)
+        VStack(spacing: 12) {
+            ScanningDocument()
+                .background(ClassInfoColors.box)
+                .cornerRadius(14)
+                .scaleEffect(0.8)
+                .frame(width: 84, height: 106)
+                .accessibilityHidden(true)
+
+            VStack(spacing: 4) {
+                Text(title)
+                    .font(.headline)
+                Text(pageText)
+                    .font(.subheadline)
+                    .monospacedDigit()
+            }
+            .foregroundColor(ClassInfoColors.navy)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 20)
         .accessibilityElement(children: .combine)
+    }
+
+    private var title: String {
+        if isFindingTopics {
+            return "Finding your topics"
+        }
+        return "Reading your pages"
+    }
+
+    // A blank space keeps the card the same height when there's nothing to count
+    private var pageText: String {
+        if isFindingTopics || pageCount == 0 {
+            return " "
+        }
+        if pageCount == 1 {
+            return "1 page"
+        }
+        return "Page \(currentPage) of \(pageCount)"
+    }
+}
+
+// MARK: - Gray Topic Rows
+// Stand in for the topics until the real ones are ready
+struct GrayTopicRows: View {
+
+    // One row for each number
+    private let barWidths: [CGFloat] = [130, 70, 115, 190, 145]
+
+    var body: some View {
+        ForEach(barWidths, id: \.self) { width in
+            HStack(spacing: 12) {
+                Image(systemName: "circle.fill")
+                    .font(.title3)
+                    .foregroundColor(.primary.opacity(0.15))
+
+                Capsule()
+                    .fill(.primary.opacity(0.15))
+                    .frame(width: width, height: 12)
+            }
+            .accessibilityHidden(true)
+        }
     }
 }
 

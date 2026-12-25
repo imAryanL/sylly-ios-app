@@ -583,7 +583,7 @@ struct PhotoLibraryPicker: UIViewControllerRepresentable {
 struct FilePicker: UIViewControllerRepresentable {
     // true = picking a study guide, which can have more pages
     var isStudyGuide: Bool = false
-    // Gives back the file's name, e.g. "Midterm 1 Study Guide.pdf"
+    // Gives back the file's name before the pages are ready
     var onFileName: (String) -> Void = { _ in }
     // Store all pages (same array the other pickers use)
     @Binding var capturedPages: [ScannedPage]
@@ -635,8 +635,10 @@ struct FilePicker: UIViewControllerRepresentable {
                 if didStart { url.stopAccessingSecurityScopedResource() }
             }
 
-            // Try to open the PDF
-            guard let pdfDocument = PDFDocument(url: url) else {
+            // Try to open the PDF. Loads the whole file now, while we're allowed to read it.
+            guard let fileData = try? Data(contentsOf: url),
+                  let pdfDocument = PDFDocument(data: fileData),
+                  pdfDocument.pageCount > 0 else {
                 parent.errorMessage = "That PDF couldn't be opened. It may be damaged or password protected."
                 parent.showError = true
                 return
@@ -651,13 +653,26 @@ struct FilePicker: UIViewControllerRepresentable {
             // Refuse oversized files rather than reading the first 20 pages —
             // the schedule is often near the end, so a partial read would quietly
             // hand back a syllabus with assignments missing.
-            guard parent.isStudyGuide || pdfDocument.pageCount <= maxImportPages else {
+            if !parent.isStudyGuide && pdfDocument.pageCount > maxImportPages {
                 parent.errorMessage = "This PDF has \(pdfDocument.pageCount) pages. Sylly reads syllabi up to \(maxImportPages) pages — try importing just the schedule pages."
                 parent.showError = true
                 return
             }
 
-            // Convert each PDF page into a ScannedPage
+            // The study guide's loading card shows as soon as it gets the name
+            parent.onFileName(url.lastPathComponent)
+
+            // Make the pages in the background, so the screen doesn't freeze
+            Task {
+                let pages = await Self.makePages(from: pdfDocument)
+                parent.capturedPages.append(contentsOf: pages)
+            }
+        }
+
+        // Convert each PDF page into a ScannedPage
+        // @concurrent = runs in the background
+        @concurrent
+        static func makePages(from pdfDocument: PDFDocument) async -> [ScannedPage] {
             var pages: [ScannedPage] = []
             for pageIndex in 0..<pdfDocument.pageCount {
                 // Get the page
@@ -693,10 +708,7 @@ struct FilePicker: UIViewControllerRepresentable {
                 // Keeps table rows together, where OCR can mix up the columns
                 pages.append(ScannedPage(image: image, pdfText: page.string))
             }
-
-            // Send all pages back to SwiftUI
-            parent.onFileName(url.lastPathComponent)
-            parent.capturedPages.append(contentsOf: pages)
+            return pages
         }
 
         // User tapped "Cancel" — nothing to do, picker closes automatically
