@@ -9,6 +9,7 @@
 import SwiftUI
 import SwiftData
 import EventKit
+import UserNotifications
 
 struct SettingsView: View {
 
@@ -19,7 +20,13 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var courses: [Course]
 
+    // Tells us when the user comes back from iOS Settings
+    @Environment(\.scenePhase) private var scenePhase
+
     // MARK: - State Properties
+    // Allowed, blocked or never asked. Starts as allowed so the line doesn't flash.
+    @State private var notificationStatus: UNAuthorizationStatus = .authorized
+
     // State for alerts
     @State private var showDeleteAlert = false
     @State private var showAboutSheet = false
@@ -32,7 +39,9 @@ struct SettingsView: View {
     // Set by ContentView's refresh when Canvas rejects the link
     @AppStorage("canvasLinkBroken") private var canvasLinkBroken = false
 
-    // Sunday Review on/off, read by NotificationService.refreshAll
+    // One switch for each kind of notification, read by NotificationService.refreshAll
+    @AppStorage("dueDatesOn") private var dueDatesOn = true
+    @AppStorage("studyRemindersOn") private var studyRemindersOn = true
     @AppStorage("sundayReviewOn") private var sundayReviewOn = true
 
     // Canvas items the user deleted or re-dated, cleared by Delete all data
@@ -41,135 +50,118 @@ struct SettingsView: View {
 
     // MARK: - Body
     var body: some View {
-        VStack(spacing: 0) {
-            // List displays items in a scrollable list format
-            List {
+        // List displays items in a scrollable list format
+        List {
 
-                // MARK: - PREFERENCES Section
-                Section(header: Text("PREFERENCES")) {
+            // MARK: - PREFERENCES Section
+            Section(header: Text("PREFERENCES")) {
 
-                    // Calendar export — shows current permission status
-                    NavigationLink(destination: CalendarPickerView()) {
-                        HStack {
-                            SettingsIcon(icon: "calendar", color: AppColors.primary)
-                            Text("Calendar")
-                            Spacer()
-                            Text(CalendarService.shared.isAuthorized ? "Enabled" : "Off")
-                                .foregroundColor(.secondary)
-                        }
-                    }
-
-                    // Due date reminders. iOS already owns the on/off switch for
-                    // these, so this just takes the user there rather than keeping
-                    // a second switch that could disagree with it.
-                    Button {
-                        Task {
-                            await openRemindersSetting()
-                        }
-                    } label: {
-                        HStack {
-                            SettingsIcon(icon: "bell.fill", color: AppColors.primary)
-                            Text("Reminders")
-                                .foregroundColor(.primary)
-                            Spacer()
-                            Text("iOS Settings")
-                                .foregroundColor(.secondary)
-                            Image(systemName: "chevron.right")
-                                .foregroundColor(.gray)
-                                .font(.caption)
-                        }
-                    }
-
-                    // Sunday Review notification. Rebooks right away when flipped. No Pro lock yet.
-                    Toggle(isOn: $sundayReviewOn) {
-                        HStack {
-                            SettingsIcon(icon: "calendar.badge.clock", color: AppColors.primary)
-                            Text("Sunday Review")
-                            Text("PRO")
-                                .font(.caption2.weight(.bold))
-                                .foregroundColor(AppColors.primary)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 2)
-                                .background(AppColors.primary.opacity(0.15))
-                                .cornerRadius(8)
-                        }
-                    }
-                    .tint(AppColors.primary)
-                    .onChange(of: sundayReviewOn) {
-                        NotificationService.shared.refreshAll(context: modelContext)
-                    }
-
-                    // Canvas import. No Pro lock yet, the paywall doesn't exist.
+                // Calendar export — shows current permission status
+                NavigationLink(destination: CalendarPickerView()) {
                     HStack {
-                        SettingsIcon(icon: "graduationcap.fill", color: AppColors.primary)
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack {
-                                Text("Canvas")
-                                Text("PRO")
-                                    .font(.caption2.weight(.bold))
-                                    .foregroundColor(AppColors.primary)
-                                    .padding(.horizontal, 7)
-                                    .padding(.vertical, 2)
-                                    .background(AppColors.primary.opacity(0.15))
-                                    .cornerRadius(8)
-                            }
-
-                            // Opens the same paste sheet as turning Canvas on
-                            if canvasLinkBroken && !canvasFeedLink.isEmpty {
-                                Button {
-                                    showCanvasSheet = true
-                                } label: {
-                                    Text("Link stopped working. Tap to paste a new one.")
-                                        .font(.footnote)
-                                        .foregroundColor(.red)
-                                        .multilineTextAlignment(.leading)
-                                }
-                                .buttonStyle(.borderless)    // so only the text is tappable, not the whole row
-                            }
-                        }
+                        SettingsIcon(icon: "calendar", color: AppColors.primary)
+                        Text("Calendar")
                         Spacer()
-                        Toggle("Canvas", isOn: canvasSwitch)
-                            .labelsHidden()
-                            .tint(AppColors.primary)
+                        Text(CalendarService.shared.isAuthorized ? "Enabled" : "Off")
+                            .foregroundColor(.secondary)
                     }
                 }
 
-                // MARK: - SUPPORT Section
-                Section(header: Text("SUPPORT")) {
+                // Canvas import. No Pro lock yet, the paywall doesn't exist.
+                HStack {
+                    SettingsIcon(icon: "graduationcap.fill", color: AppColors.primary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack {
+                            Text("Canvas")
+                            ProBadge()
+                        }
 
-                    // Rate Sylly button - only visible once the app is on the App Store
-                    if AppConfig.isOnAppStore {
-                        Button(action: openAppStore) {
-                            HStack {
-                                SettingsIcon(icon: "star.fill", color: AppColors.primary)
-                                Text("Rate Sylly")
-                                    .foregroundColor(.primary)
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .foregroundColor(.gray)
-                                    .font(.caption)
+                        // Opens the same paste sheet as turning Canvas on
+                        if canvasLinkBroken && !canvasFeedLink.isEmpty {
+                            Button {
+                                showCanvasSheet = true
+                            } label: {
+                                Text("Link stopped working. Tap to paste a new one.")
+                                    .font(.footnote)
+                                    .foregroundColor(.red)
+                                    .multilineTextAlignment(.leading)
                             }
+                            .buttonStyle(.borderless)    // so only the text is tappable, not the whole row
                         }
                     }
+                    Spacer()
+                    Toggle("Canvas", isOn: canvasSwitch)
+                        .labelsHidden()
+                        .tint(AppColors.primary)
+                }
+            }
 
-                    // Help & Feedback button - opens email
-                    Button(action: openEmail) {
-                        HStack {
-                            SettingsIcon(icon: "questionmark", color: AppColors.primary)
-                            Text("Help & Feedback")
-                                .foregroundColor(.primary)
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .foregroundColor(.gray)
-                                .font(.caption)
+            // MARK: - NOTIFICATIONS Section
+            // Flipping one rebooks everything right away. No Pro lock yet.
+            Section(header: Text("NOTIFICATIONS")) {
+
+                // Only shows when notifications are off
+                if notificationStatus == .denied {
+                    notificationLine("Notifications are off in iOS Settings.") {
+                        openIOSSettings()
+                    }
+                }
+                if notificationStatus == .notDetermined {
+                    notificationLine("Turn on notifications.") {
+                        Task {
+                            await turnOnNotifications()
                         }
                     }
+                }
 
-                    // Privacy Policy button - opens webpage
-                    Button(action: openPrivacyPolicy) {
+                Toggle(isOn: $dueDatesOn) {
+                    HStack {
+                        SettingsIcon(icon: "bell.fill", color: AppColors.primary)
+                        Text("Due dates")
+                    }
+                }
+                .tint(AppColors.primary)
+                .disabled(notificationsAreOff)
+                .onChange(of: dueDatesOn) {
+                    NotificationService.shared.refreshAll(context: modelContext)
+                }
+
+                Toggle(isOn: $studyRemindersOn) {
+                    HStack {
+                        SettingsIcon(icon: "book.fill", color: AppColors.primary)
+                        Text("Study reminders")
+                        ProBadge()
+                    }
+                }
+                .tint(AppColors.primary)
+                .disabled(notificationsAreOff)
+                .onChange(of: studyRemindersOn) {
+                    NotificationService.shared.refreshAll(context: modelContext)
+                }
+
+                Toggle(isOn: $sundayReviewOn) {
+                    HStack {
+                        SettingsIcon(icon: "calendar.badge.clock", color: AppColors.primary)
+                        Text("Sunday Review")
+                        ProBadge()
+                    }
+                }
+                .tint(AppColors.primary)
+                .disabled(notificationsAreOff)
+                .onChange(of: sundayReviewOn) {
+                    NotificationService.shared.refreshAll(context: modelContext)
+                }
+            }
+
+            // MARK: - SUPPORT Section
+            Section(header: Text("SUPPORT")) {
+
+                // Rate Sylly button - only visible once the app is on the App Store
+                if AppConfig.isOnAppStore {
+                    Button(action: openAppStore) {
                         HStack {
-                            SettingsIcon(icon: "lock.fill", color: AppColors.primary)
-                            Text("Privacy Policy")
+                            SettingsIcon(icon: "star.fill", color: AppColors.primary)
+                            Text("Rate Sylly")
                                 .foregroundColor(.primary)
                             Spacer()
                             Image(systemName: "chevron.right")
@@ -179,51 +171,86 @@ struct SettingsView: View {
                     }
                 }
 
-                // MARK: - ABOUT Section
-                Section(header: Text("ABOUT")) {
-                    Button(action: {
-                        showAboutSheet = true
-                    }) {
-                        HStack {
-                            SettingsIcon(icon: "info.circle.fill", color: AppColors.primary)
-                            Text("About Sylly")
-                                .foregroundColor(.primary)
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .foregroundColor(.gray)
-                                .font(.caption)
-                        }
+                // Help & Feedback button - opens email
+                Button(action: openEmail) {
+                    HStack {
+                        SettingsIcon(icon: "questionmark", color: AppColors.primary)
+                        Text("Help & Feedback")
+                            .foregroundColor(.primary)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .foregroundColor(.gray)
+                            .font(.caption)
                     }
                 }
 
-                // MARK: - DELETE Section
-                // Destructive actions (delete all data)
-                Section(header: Text("DELETE")) {
-                    Button(action: {
-                        showDeleteAlert = true
-                    }) {
-                        HStack {
-                            SettingsIcon(icon: "trash.fill", color: .gray)
-                            Text("Delete all data")
-                                .foregroundColor(.red)
-                        }
+                // Privacy Policy button - opens webpage
+                Button(action: openPrivacyPolicy) {
+                    HStack {
+                        SettingsIcon(icon: "lock.fill", color: AppColors.primary)
+                        Text("Privacy Policy")
+                            .foregroundColor(.primary)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .foregroundColor(.gray)
+                            .font(.caption)
                     }
                 }
             }
-            
-            // MARK: - Footer Section
-            // Spacer pushes footer to the bottom of the screen
-            Spacer()
-            
-            // App version footer (outside List so it stays at bottom)
-            Text("Sylly v\(AppConfig.version)")
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .padding(.bottom, 20)
+
+            // MARK: - ABOUT Section
+            Section(header: Text("ABOUT")) {
+                Button(action: {
+                    showAboutSheet = true
+                }) {
+                    HStack {
+                        SettingsIcon(icon: "info.circle.fill", color: AppColors.primary)
+                        Text("About Sylly")
+                            .foregroundColor(.primary)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .foregroundColor(.gray)
+                            .font(.caption)
+                    }
+                }
+            }
+
+            // MARK: - DELETE Section
+            // Destructive actions (delete all data)
+            Section {
+                Button(action: {
+                    showDeleteAlert = true
+                }) {
+                    HStack {
+                        SettingsIcon(icon: "trash.fill", color: .gray)
+                        Text("Delete all data")
+                            .foregroundColor(.red)
+                    }
+                }
+            } header: {
+                Text("DELETE")
+            } footer: {
+                // App version, at the very end of the list so it scrolls away
+                Text("Sylly v\(AppConfig.version)")
+                    .font(.caption)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+            }
         }
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
+        .task {
+            await checkNotifications()
+        }
+        // Back from iOS Settings, so check again
+        .onChange(of: scenePhase) {
+            if scenePhase == .active {
+                Task {
+                    await checkNotifications()
+                }
+            }
+        }
         // About sheet
         .sheet(isPresented: $showAboutSheet) {
             AboutView()
@@ -302,28 +329,42 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Helper: Reminders Row
-    // If they have never been asked, ask here. iOS shows no Notifications section
-    // for an app that has never requested, so sending them to Settings first is
-    // a dead end.
-    private func openRemindersSetting() async {
-        let status = await NotificationService.shared.currentStatus()
-
-        if status == .notDetermined {
-            let granted = await NotificationService.shared.requestPermission()
-
-            // Nothing has reminders yet — book them all now
-            if granted {
-                NotificationService.shared.refreshAll(context: modelContext)
-            }
-            return
-        }
-
-        openIOSSettings()
+    // MARK: - Helper: Notifications
+    // The switches can't do anything while these are off
+    private var notificationsAreOff: Bool {
+        return notificationStatus == .denied || notificationStatus == .notDetermined
     }
 
-    // MARK: - Helper: Open iOS Settings
-    // Send them to Sylly's page in the iOS Settings app
+    // The tappable line above the switches
+    private func notificationLine(_ text: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                Text(text)
+                    .foregroundColor(AppColors.primary)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .foregroundColor(.gray)
+                    .font(.caption)
+            }
+        }
+    }
+
+    private func checkNotifications() async {
+        notificationStatus = await NotificationService.shared.currentStatus()
+    }
+
+    // Never asked yet, so this shows the iOS popup
+    private func turnOnNotifications() async {
+        let granted = await NotificationService.shared.requestPermission()
+
+        // Nothing has reminders yet, so book them all now
+        if granted {
+            NotificationService.shared.refreshAll(context: modelContext)
+        }
+        await checkNotifications()
+    }
+
+    // Opens Sylly's page in iOS Settings. Apple's direct notification link opened the wrong page when I tested it.
     private func openIOSSettings() {
         if let url = URL(string: UIApplication.openSettingsURLString) {
             UIApplication.shared.open(url)
@@ -360,6 +401,22 @@ struct SettingsIcon: View {
             .frame(width: 32, height: 32)
             .background(color)
             .cornerRadius(7)
+    }
+}
+
+// MARK: - Pro Badge Component
+// The small PRO label next to paid features
+struct ProBadge: View {
+
+    // MARK: - Body
+    var body: some View {
+        Text("PRO")
+            .font(.caption2.weight(.bold))
+            .foregroundColor(AppColors.primary)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .background(AppColors.primary.opacity(0.15))
+            .cornerRadius(8)
     }
 }
 

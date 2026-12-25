@@ -387,6 +387,14 @@ class NotificationService {
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
     }
 
+    // One of the notification switches in Settings. Never touched counts as on.
+    func isSwitchOn(_ name: String) -> Bool {
+        if let saved = UserDefaults.standard.object(forKey: name) as? Bool {
+            return saved
+        }
+        return true
+    }
+
     // Wipes and rebuilds every reminder. Call after any assignment or study plan change.
     func refreshAll(context: ModelContext) {
         let request = FetchDescriptor<Assignment>()
@@ -399,22 +407,21 @@ class NotificationService {
 
         cancelAll()
 
-        for assignment in assignments {
-            if assignment.isCompleted {
-                continue
+        // Only book the kinds that are on in Settings
+        if isSwitchOn("dueDatesOn") {
+            for assignment in assignments {
+                if assignment.isCompleted {
+                    continue
+                }
+                scheduleReminder(for: assignment)
             }
-            scheduleReminder(for: assignment)
         }
 
-        scheduleStudyReminders(from: assignments)
-
-        // Settings' Sunday Review switch. Never touched counts as on.
-        var sundayReviewOn = true
-        if let saved = UserDefaults.standard.object(forKey: "sundayReviewOn") as? Bool {
-            sundayReviewOn = saved
+        if isSwitchOn("studyRemindersOn") {
+            scheduleStudyReminders(from: assignments)
         }
 
-        if sundayReviewOn {
+        if isSwitchOn("sundayReviewOn") {
             scheduleSundayReviews(from: assignments)
         }
 

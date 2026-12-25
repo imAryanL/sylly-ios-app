@@ -44,12 +44,12 @@ struct SuccessView: View {
     // Controls the "something went wrong" error alert
     @State private var showCalendarErrorAlert = false
 
-    // "1 assignment ... has" reads wrong in the plural, so the two are written out.
+    // Sylly is on this screen, so Sylly says "I"
     private var subtitle: String {
         if assignmentCount == 1 {
-            return "1 assignment from \(course.name) has been saved to Sylly."
+            return "I saved 1 assignment from \(course.name)."
         }
-        return "\(assignmentCount) assignments from \(course.name) have been saved to Sylly."
+        return "I saved \(assignmentCount) assignments from \(course.name)."
     }
 
     // MARK: - Body
@@ -58,30 +58,13 @@ struct SuccessView: View {
 
             Spacer()
 
-            // MARK: - Course Icon
-            // The course they just added, not a generic tick.
-            ZStack(alignment: .bottomTrailing) {
-                Image(systemName: course.icon)
-                    .font(.system(size: 52))
-                    .foregroundColor(.white)
-                    .frame(width: 116, height: 116)
-                    .background(AppColors.color(from: course.color))
-                    .cornerRadius(26)
-
-                ZStack {
-                    // Ring in the page colour, so the badge reads off the tile.
-                    Circle()
-                        .fill(Color(.systemBackground))
-                        .frame(width: 44, height: 44)
-
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 38))
-                        .foregroundStyle(.white, Color.green)
-                }
-                .offset(x: 10, y: 10)
-            }
-            // offset does not grow the frame, so the badge would sit in the stack's spacing.
-            .padding(.bottom, 10)
+            // MARK: - Sylly
+            Image(decorative: "SyllyProud")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 240, height: 240)
+                // The picture has empty space under Sylly, so pull the title up
+                .padding(.bottom, -28)
 
             // MARK: - Title
             Text("You're all set!")
@@ -89,7 +72,6 @@ struct SuccessView: View {
                 .fontWeight(.bold)
 
             // MARK: - Subtitle
-            // Says "saved to Sylly" because calendar export is a separate step below
             Text(subtitle)
                 .font(.body)
                 .foregroundColor(.secondary)
@@ -209,12 +191,9 @@ struct SuccessView: View {
 
         let granted = await NotificationService.shared.requestPermission()
 
-        // The reminders were booked during save, before permission existed.
-        // Book them again now it does — same ids, so this replaces rather than duplicates.
+        // The reminders were booked during save, before permission existed. Book them again now it does.
         if granted {
-            for assignment in course.assignments {
-                NotificationService.shared.scheduleReminder(for: assignment)
-            }
+            NotificationService.shared.refreshAll(context: modelContext)
         }
     }
 

@@ -680,8 +680,8 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Sylly adds your assignment due dates to Apple Calendar so you never miss a deadline.";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Sylly uses your camera to scan syllabus documents and extract assignment due dates.";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Sylly accesses your photo library so you can select photos of your syllabus to scan.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Sylly uses your camera to scan your syllabus and study guides.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Sylly uses your photos so you can pick pictures of your syllabus or study guides.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -726,8 +726,8 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Sylly adds your assignment due dates to Apple Calendar so you never miss a deadline.";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Sylly uses your camera to scan syllabus documents and extract assignment due dates.";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Sylly accesses your photo library so you can select photos of your syllabus to scan.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Sylly uses your camera to scan your syllabus and study guides.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Sylly uses your photos so you can pick pictures of your syllabus or study guides.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
