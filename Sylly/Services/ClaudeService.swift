@@ -4,8 +4,8 @@
 //
 //  Created by aryan on 2/2/26.
 //
-//  This service sends syllabus text to the Sylly proxy
-//  and gets back structured assignment data
+//  This service sends syllabus and study guide text to the Sylly proxy
+//  and gets back structured data
 //
 
 import Foundation
@@ -17,17 +17,44 @@ import UIKit
 class ClaudeService {
 
     // MARK: - API Configuration
-    private let apiURL = "https://sylly-proxy.aryanl.workers.dev/scan-v2"
+    // var, so a test can point it at the Worker on my Mac
+    var workerURL = "https://sylly-proxy.aryanl.workers.dev"
 
     // MARK: - Main Function: Parse Syllabus
     // Takes raw text from OCR and returns structured course data
     // Input: String (raw syllabus text from the OCR)
     // Output: ParsedSyllabus (course name, code, and assignments)
     func parseSyllabus(from text: String) async throws -> ParsedSyllabus {
+        let jsonData = try await send(text, to: "scan-v2")
+
+        // Decode throws Foundation's own error, which reaches the user as
+        // "the data couldn't be read". Everything else here throws a ClaudeError.
+        do {
+            return try JSONDecoder().decode(ParsedSyllabus.self, from: jsonData)
+        } catch {
+            throw ClaudeError.parsingError
+        }
+    }
+
+    // MARK: - Sort a Study Guide
+    // Turns a study guide's text into topics, each with a few small steps.
+    // No topics means there was nothing to study in it.
+    func sortStudyGuide(from text: String) async throws -> ParsedStudyGuide {
+        let jsonData = try await send(text, to: "study-guide")
+        do {
+            return try JSONDecoder().decode(ParsedStudyGuide.self, from: jsonData)
+        } catch {
+            throw ClaudeError.studyGuideError
+        }
+    }
+
+    // MARK: - Send to the Worker
+    // Both scans go through here. Gives back Claude's answer as JSON.
+    private func send(_ text: String, to path: String) async throws -> Data {
 
         // Step 1: Build the request
         // Points at the worker, not Anthropic
-        guard let url = URL(string: apiURL) else {
+        guard let url = URL(string: "\(workerURL)/\(path)") else {
             throw ClaudeError.invalidURL
         }
 
@@ -93,19 +120,11 @@ class ClaudeService {
             .replacingOccurrences(of: "```", with: "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
 
-        // Step 7: Parse the JSON into my Swift struct
+        // Step 7: Back to data, so the caller can turn it into its own struct
         guard let jsonData = cleanedResponse.data(using: .utf8) else {
             throw ClaudeError.parsingError
         }
-
-        // Decode throws Foundation's own error, which reaches the user as
-        // "the data couldn't be read". Everything else here throws a ClaudeError.
-        let decoder = JSONDecoder()
-        do {
-            return try decoder.decode(ParsedSyllabus.self, from: jsonData)
-        } catch {
-            throw ClaudeError.parsingError
-        }
+        return jsonData
     }
 }
 
@@ -147,6 +166,15 @@ struct ParsedSyllabus: Codable {
     }
 }
 
+struct ParsedStudyGuide: Codable {
+    let topics: [ParsedTopic]
+}
+
+struct ParsedTopic: Codable {
+    let name: String       // "Mitosis"
+    let steps: [String]    // "Explain the steps of mitosis"
+}
+
 struct ParsedTA: Codable {
     let name: String
     var email: String? = nil
@@ -185,6 +213,7 @@ enum ClaudeError: Error, LocalizedError {
     case invalidResponse
     case apiError(String)
     case parsingError
+    case studyGuideError
 
     var errorDescription: String? {
         switch self {
@@ -196,6 +225,8 @@ enum ClaudeError: Error, LocalizedError {
             return "API Error: \(message)"
         case .parsingError:
             return "Sylly couldn't read that syllabus. Try scanning it again."
+        case .studyGuideError:
+            return "Sylly couldn't read that study guide. Try again."
         }
     }
 }

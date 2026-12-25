@@ -22,6 +22,7 @@ struct CourseDetailView: View {
     @State private var showClassInfo = false
     @State private var examToPlan: Assignment?      // opens the setup sheet
     @State private var examWithPlan: Assignment?    // opens the plan screen
+    @State private var examAfterEdit: Assignment?   // its plan opens once the edit sheet closes
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -120,13 +121,15 @@ struct CourseDetailView: View {
         // MARK: - Edit Assignment Sheet
         // Uses .sheet(item:) instead of .sheet(isPresented:) to avoid a SwiftUI race condition where the sheet opens before
         // selectedAssignment is set, causing a blank screen on first tap
-        .sheet(item: $selectedAssignment) { assignment in
-            EditAssignmentDetailSheet(assignment: assignment)
+        .sheet(item: $selectedAssignment, onDismiss: openPlanAfterEdit) { assignment in
+            EditAssignmentDetailSheet(assignment: assignment, onPlanTap: {
+                examAfterEdit = assignment
+            })
         }
 
         // MARK: - Study Plan
         .sheet(item: $examToPlan) { exam in
-            StudyPlanSheet(exam: exam, onCreated: {
+            StudyPlanSheet(exam: exam, onSaved: {
                 examWithPlan = exam
             })
         }
@@ -212,6 +215,14 @@ struct CourseDetailView: View {
             examToPlan = exam
         } else {
             examWithPlan = exam
+        }
+    }
+
+    // Two sheets can't be open at once, so this waits for the edit sheet to close
+    private func openPlanAfterEdit() {
+        if let exam = examAfterEdit {
+            examAfterEdit = nil
+            openPlan(for: exam)
         }
     }
 

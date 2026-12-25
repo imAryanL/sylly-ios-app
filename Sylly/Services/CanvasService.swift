@@ -85,7 +85,10 @@ class CanvasService {
             // unless the user set their own date
             if let existing = findExisting(for: item, in: course) {
                 if !editedIDs.contains(item.canvasID) {
+                    let oldDate = existing.dueDate
                     existing.dueDate = item.dueDate
+                    // An exam's study plan moves with it
+                    StudyPlanner().movePlan(for: existing, oldDate: oldDate, context: context)
                 }
                 continue
             }
@@ -244,6 +247,12 @@ class CanvasService {
         }
         if lowered.contains("quiz") {
             return "quiz"
+        }
+
+        // "Unit Test 2" → ["unit", "test", "", ""]. Whole words, so "Latest" and "Contest" don't count.
+        let words = lowered.components(separatedBy: CharacterSet.letters.inverted)
+        if words.contains("test") || words.contains("tests") {
+            return "exam"
         }
         return "homework"
     }

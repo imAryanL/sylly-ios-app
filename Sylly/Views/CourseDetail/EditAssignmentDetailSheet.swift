@@ -31,6 +31,10 @@ struct EditAssignmentDetailSheet: View {
     @AppStorage("canvasEditedDates") private var canvasEditedDates = ""
 
     let assignment: Assignment
+
+    // Tells the course page to open the study plan once this closes
+    var onPlanTap: () -> Void = { }
+
     let assignmentTypes = ["Exam", "Quiz", "HW", "Project"]
 
     // MARK: - Body
@@ -61,6 +65,18 @@ struct EditAssignmentDetailSheet: View {
                     .pickerStyle(.segmented)
                     // Without this the row keeps a "Type" label and squashes the control.
                     .labelsHidden()
+                }
+
+                if canHavePlan {
+                    Section {
+                        Button(action: openStudyPlan) {
+                            Text(planButtonTitle)
+                                .fontWeight(.semibold)
+                                .foregroundColor(AppColors.primary)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
+                    }
                 }
 
                 Section {
@@ -156,6 +172,35 @@ struct EditAssignmentDetailSheet: View {
         .presentationDragIndicator(.visible)
     }
 
+    // MARK: - Study Plan
+    // Only an exam or quiz after today. Follows what's picked on this screen, even before Save.
+    private var canHavePlan: Bool {
+        if assignmentType != "Exam" && assignmentType != "Quiz" {
+            return false
+        }
+        let calendar = Calendar.current
+        let isAfterToday = dueDate > Date() && !calendar.isDateInToday(dueDate)
+        return isAfterToday && !isCompleted
+    }
+
+    private var planButtonTitle: String {
+        let sessions = assignment.studySessions ?? []
+        if sessions.isEmpty {
+            return "Make a study plan"
+        }
+        return "View study plan"
+    }
+
+    // Save first, so the plan uses the date on this screen
+    private func openStudyPlan() {
+        if saveAssignment() {
+            onPlanTap()
+            dismiss()
+        } else {
+            showSaveError = true
+        }
+    }
+
     // MARK: - Helper Functions
     // Returns true if the save succeeded, false if it failed
     private func saveAssignment() -> Bool {
@@ -203,6 +248,9 @@ struct EditAssignmentDetailSheet: View {
 
         // Minute-level, since Canvas times have seconds (11:59:59) the pickers can't keep
         let dateChanged = !calendar.isDate(assignment.dueDate, equalTo: oldDueDate, toGranularity: .minute)
+
+        // An exam's study plan moves with it
+        StudyPlanner().movePlan(for: assignment, oldDate: oldDueDate, context: modelContext)
 
         // Step 5: Save the updated assignment to the SwiftData database
         // do/try/catch is error handling - if save fails, it prints the error

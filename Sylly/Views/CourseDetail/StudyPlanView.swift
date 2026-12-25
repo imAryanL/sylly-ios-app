@@ -9,8 +9,14 @@ import SwiftUI
 import SwiftData
 
 struct StudyPlanView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
 
     let exam: Assignment
+
+    @State private var showEditSheet = false
+    @State private var showDeleteAlert = false
+    @State private var showDeleteError = false
 
     // The day that's open besides today. nil = none
     @State private var openSessionID: UUID?
@@ -57,8 +63,76 @@ struct StudyPlanView: View {
         }
         .background(AppColors.background)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Menu {
+                    // On exam day there are no days left to change
+                    if exam.dueDate >= startOfTomorrow {
+                        Button(action: {
+                            showEditSheet = true
+                        }) {
+                            Label("Edit Study Plan", systemImage: "pencil")
+                        }
+                    }
+                    Button(role: .destructive, action: {
+                        showDeleteAlert = true
+                    }) {
+                        Label("Delete Study Plan", systemImage: "trash")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .foregroundColor(AppColors.primary)
+                }
+                .accessibilityLabel("More")
+            }
+        }
         .onAppear {
             openNextSession()
+        }
+        .sheet(isPresented: $showEditSheet) {
+            StudyPlanSheet(exam: exam, isEditing: true, onSaved: {
+                // The days are new, so open the next one again
+                openNextSession()
+            })
+        }
+        .alert("Delete Study Plan?", isPresented: $showDeleteAlert) {
+            Button("Cancel", role: .cancel) { }
+            Button("Delete", role: .destructive) {
+                // Only go back if it's really gone, otherwise show the alert
+                if deletePlan() {
+                    dismiss()
+                } else {
+                    showDeleteError = true
+                }
+            }
+        } message: {
+            Text("Your checked-off steps will be gone. \(exam.title) and its topics will stay.")
+        }
+        .alert("Couldn't Delete", isPresented: $showDeleteError) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text("Something went wrong deleting this plan. Please try again.")
+        }
+    }
+
+    // MARK: - Delete the Plan
+    // Returns true if the delete saved, false if it failed
+    private func deletePlan() -> Bool {
+        // Step 1: Delete every study day. The exam isn't touched.
+        for session in sessions {
+            modelContext.delete(session)
+        }
+
+        // Step 2: Save it
+        do {
+            try modelContext.save()
+            NotificationService.shared.refreshAll(context: modelContext)
+            return true
+        } catch {
+            // Undo it, so the whole plan comes back
+            modelContext.rollback()
+            print("Error deleting study plan: \(error)")
+            return false
         }
     }
 
@@ -156,14 +230,28 @@ struct StudyPlanView: View {
         let days = calendar.dateComponents([.day], from: today, to: examDay).day ?? 0
 
         if days < 0 {
-            return "Exam is over"
+            return "\(typeName) is over"
         } else if days == 0 {
-            return "Exam is today"
+            return "\(typeName) is today"
         } else if days == 1 {
             return "1 day to go"
         } else {
             return "\(days) days to go"
         }
+    }
+
+    // Quizzes can have plans too
+    private var typeName: String {
+        if exam.type.lowercased() == "quiz" {
+            return "Quiz"
+        }
+        return "Exam"
+    }
+
+    private var startOfTomorrow: Date {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        return calendar.date(byAdding: .day, value: 1, to: today) ?? today
     }
 
     // MARK: - Helper: Open and Close
@@ -325,6 +413,8 @@ struct StudySessionCard: View {
         // Step 2: Save it
         do {
             try modelContext.save()
+            // A finished day doesn't need its reminder anymore
+            NotificationService.shared.refreshAll(context: modelContext)
         } catch {
             // Undo the check, so the screen only shows what's really saved
             modelContext.rollback()

@@ -18,6 +18,9 @@ import UIKit                   // For haptic feedback
 // Applies to both PDF import and photo selection.
 let maxImportPages = 20
 
+// Study guides can run longer. A real one from a professor was 22 pages.
+let maxStudyGuidePages = 30
+
 struct ScannerView: View {
 
     // MARK: - Navigation
@@ -471,6 +474,8 @@ struct DocumentScannerView: UIViewControllerRepresentable {
 // Wraps Apple's PHPickerViewController for selecting multiple photos at once
 // Great for when students have multiple screenshots of their syllabus
 struct PhotoLibraryPicker: UIViewControllerRepresentable {
+    // true = picking a study guide, which can have more pages
+    var isStudyGuide: Bool = false
     // Store all selected photos
     @Binding var capturedPages: [ScannedPage]
     // Message + flag for the shared import alert on ScannerView
@@ -484,7 +489,7 @@ struct PhotoLibraryPicker: UIViewControllerRepresentable {
         // Set up the picker configuration
         var config = PHPickerConfiguration()
         config.filter = .images          // Only show images (no videos)
-        config.selectionLimit = maxImportPages  // Picker itself blocks going over
+        config.selectionLimit = isStudyGuide ? maxStudyGuidePages : maxImportPages  // Picker itself blocks going over
         // .current is fine — HEIC loads on device. It only fails in the Simulator,
         // which can't produce a HEIC representation. Don't "fix" this again.
         config.preferredAssetRepresentationMode = .current
@@ -576,6 +581,10 @@ struct PhotoLibraryPicker: UIViewControllerRepresentable {
 // Each PDF page becomes a picture for the preview, plus its own text for the scan
 // Those pages then go into the same capturedPages array as camera/library
 struct FilePicker: UIViewControllerRepresentable {
+    // true = picking a study guide, which can have more pages
+    var isStudyGuide: Bool = false
+    // Gives back the file's name, e.g. "Midterm 1 Study Guide.pdf"
+    var onFileName: (String) -> Void = { _ in }
     // Store all pages (same array the other pickers use)
     @Binding var capturedPages: [ScannedPage]
     // Message + flag for the shared import alert on ScannerView
@@ -633,10 +642,16 @@ struct FilePicker: UIViewControllerRepresentable {
                 return
             }
 
+            if parent.isStudyGuide && pdfDocument.pageCount > maxStudyGuidePages {
+                parent.errorMessage = "This PDF has \(pdfDocument.pageCount) pages. Sylly reads study guides up to \(maxStudyGuidePages) pages."
+                parent.showError = true
+                return
+            }
+
             // Refuse oversized files rather than reading the first 20 pages —
             // the schedule is often near the end, so a partial read would quietly
             // hand back a syllabus with assignments missing.
-            guard pdfDocument.pageCount <= maxImportPages else {
+            guard parent.isStudyGuide || pdfDocument.pageCount <= maxImportPages else {
                 parent.errorMessage = "This PDF has \(pdfDocument.pageCount) pages. Sylly reads syllabi up to \(maxImportPages) pages — try importing just the schedule pages."
                 parent.showError = true
                 return
@@ -680,6 +695,7 @@ struct FilePicker: UIViewControllerRepresentable {
             }
 
             // Send all pages back to SwiftUI
+            parent.onFileName(url.lastPathComponent)
             parent.capturedPages.append(contentsOf: pages)
         }
 

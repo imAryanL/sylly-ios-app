@@ -31,12 +31,17 @@ class ScannerService {
     // MARK: - Multi-Page Text
     // Uses a PDF page's own text when it has some, and OCR for everything else
     // Returns one big combined string with all the text from every page
-    func extractText(from pages: [ScannedPage]) async throws -> String {
+    // findHandwriting also looks for notes a professor wrote on top of a typed PDF
+    func extractText(from pages: [ScannedPage], findHandwriting: Bool = false) async throws -> String {
         var allText: [String] = []
 
         for page in pages {
             if page.hasRealText, let pdfText = page.pdfText {
                 allText.append(pdfText)
+                if findHandwriting {
+                    let extraLines = await handwrittenLines(on: page, typedText: pdfText)
+                    allText.append(contentsOf: extraLines)
+                }
                 continue
             }
 
@@ -61,6 +66,37 @@ class ScannerService {
         }
 
         return combined
+    }
+
+    // MARK: - Handwriting on a Typed Page
+    // Reads the picture of the page and keeps only the lines that aren't in the typed text
+    private func handwrittenLines(on page: ScannedPage, typedText: String) async -> [String] {
+        // Nothing extra to find, the typed text is already saved
+        guard let pictureText = try? await extractText(from: page.image) else {
+            return []
+        }
+
+        let typedLetters = lettersOnly(typedText)
+        var extraLines: [String] = []
+        for line in pictureText.components(separatedBy: "\n") {
+            let letters = lettersOnly(line)
+            // Under 3 letters is usually a smudge or a page number
+            if letters.count >= 3 && !typedLetters.contains(letters) {
+                extraLines.append(line)
+            }
+        }
+        return extraLines
+    }
+
+    // "Chapter 7: Mitosis" → "chapter7mitosis", so spaces and line breaks don't matter
+    private func lettersOnly(_ text: String) -> String {
+        var letters = ""
+        for character in text.lowercased() {
+            if character.isLetter || character.isNumber {
+                letters.append(character)
+            }
+        }
+        return letters
     }
 
     // MARK: - Single Image OCR

@@ -2,7 +2,7 @@
 //  NotificationService.swift
 //  Sylly
 //
-//  Due-date reminders and the Sunday Review. All local to the phone.
+//  Due-date reminders, study reminders and the Sunday Review. All local to the phone.
 //
 
 import Foundation
@@ -11,6 +11,9 @@ import SwiftData
 
 class NotificationService {
     static let shared = NotificationService()
+
+    // Study reminders go out at 4pm, after most classes and before the 6pm ones
+    let studyReminderHour = 16
 
     // The popup only shows the first time, after that iOS just returns the answer
     func requestPermission() async -> Bool {
@@ -286,12 +289,105 @@ class NotificationService {
         }
     }
 
+    // MARK: - Study Reminders
+    // What's left to study on one day, soonest exam first
+    func studySessions(on day: Date, from assignments: [Assignment]) -> [StudySession] {
+        let calendar = Calendar.current
+        let byDate = assignments.sorted { $0.dueDate < $1.dueDate }
+
+        var sessions: [StudySession] = []
+        for exam in byDate {
+            // Done, or the exam is that day or already over
+            if exam.isCompleted || calendar.startOfDay(for: exam.dueDate) <= day {
+                continue
+            }
+            for session in exam.studySessions ?? [] {
+                if calendar.isDate(session.date, inSameDayAs: day) && !session.isDone {
+                    sessions.append(session)
+                }
+            }
+        }
+        return sessions
+    }
+
+    // "Study today: Chain rule", or "2 things to study today"
+    func studyReminderTitle(for sessions: [StudySession]) -> String {
+        if sessions.count == 1 {
+            return "Study today: \(sessions[0].title)"
+        }
+        return "\(sessions.count) things to study today"
+    }
+
+    // One session: "For Exam 2, in 3 days". More: one line each, up to 3, then "+ N more".
+    func studyReminderBody(for sessions: [StudySession], on day: Date) -> String {
+        if sessions.count == 1, let exam = sessions[0].exam {
+            let calendar = Calendar.current
+            let startOfDay = calendar.startOfDay(for: day)
+            let examDay = calendar.startOfDay(for: exam.dueDate)
+            let days = calendar.dateComponents([.day], from: startOfDay, to: examDay).day ?? 0
+
+            if days == 1 {
+                return "For \(exam.title), tomorrow"
+            }
+            return "For \(exam.title), in \(days) days"
+        }
+
+        var lines: [String] = []
+        for session in sessions.prefix(3) {
+            if let exam = session.exam {
+                lines.append("\(session.title) for \(exam.title)")
+            }
+        }
+        if sessions.count > 3 {
+            lines.append("+ \(sessions.count - 3) more")
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    // Books one a day for the next 2 weeks, skipping days with nothing to study
+    func scheduleStudyReminders(from assignments: [Assignment]) {
+        let calendar = Calendar.current
+
+        for number in 0..<14 {
+            guard let day = calendar.date(byAdding: .day, value: number, to: calendar.startOfDay(for: Date())),
+                  let fireDate = calendar.date(bySettingHour: studyReminderHour, minute: 0, second: 0, of: day) else {
+                continue
+            }
+
+            // 4pm today is already gone
+            if fireDate < Date() {
+                continue
+            }
+
+            let sessions = studySessions(on: day, from: assignments)
+            if sessions.isEmpty {
+                continue
+            }
+
+            let content = UNMutableNotificationContent()
+            content.title = studyReminderTitle(for: sessions)
+            content.body = studyReminderBody(for: sessions, on: day)
+            content.sound = .default
+
+            let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+
+            let request = UNNotificationRequest(
+                identifier: "study-\(number)",
+                content: content,
+                trigger: trigger
+            )
+
+            UNUserNotificationCenter.current().add(request)
+        }
+    }
+
     // Wipes every pending reminder.
     func cancelAll() {
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
     }
 
-    // Wipes and rebuilds every reminder. Call after any assignment change.
+    // Wipes and rebuilds every reminder. Call after any assignment or study plan change.
     func refreshAll(context: ModelContext) {
         let request = FetchDescriptor<Assignment>()
 
@@ -309,6 +405,8 @@ class NotificationService {
             }
             scheduleReminder(for: assignment)
         }
+
+        scheduleStudyReminders(from: assignments)
 
         // Settings' Sunday Review switch. Never touched counts as on.
         var sundayReviewOn = true

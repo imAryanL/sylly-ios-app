@@ -126,8 +126,9 @@ struct ContentView: View {
         }
     }
 
-    // Reminders + widget on every open. Without notification permission the reminders just don't book.
+    // Missed study days, reminders + widget on every open. Without notification permission the reminders just don't book.
     private func refreshOnOpen() {
+        StudyPlanner().moveMissedDays(context: modelContext)
         NotificationService.shared.refreshAll(context: modelContext)
     }
 

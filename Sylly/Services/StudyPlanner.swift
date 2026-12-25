@@ -6,21 +6,31 @@
 //
 
 import Foundation
+import SwiftData
 
 struct StudyPlanner {
+
+    // MARK: - How Early a Plan Starts
+    // A quiz covers less, so two weeks before is too early to remember it
+    func daysAhead(for exam: Assignment) -> Int {
+        if exam.type.lowercased() == "quiz" {
+            return 5
+        }
+        return 14
+    }
 
     // MARK: - Pick the Study Days
     // example - 3 topics, 7 days left = Mon, Wed, Fri, and Sunday to review.
     // With 2 or more days, the last one is always the review day.
-    func studyDays(topicCount: Int, examDate: Date, today: Date) -> [Date] {
+    func studyDays(topicCount: Int, examDate: Date, today: Date, daysAhead: Int = 14) -> [Date] {
         let calendar = Calendar.current
         let examDay = calendar.startOfDay(for: examDate)
         var firstDay = calendar.startOfDay(for: today)
 
-        // Step 1: If the exam is far away, start two weeks before it
-        let twoWeeksBefore = addDays(-14, to: examDay)
-        if firstDay < twoWeeksBefore {
-            firstDay = twoWeeksBefore
+        // Step 1: If the exam is far away, wait until it's closer. Two weeks before, or 5 days for a quiz.
+        let earliestDay = addDays(-daysAhead, to: examDay)
+        if firstDay < earliestDay {
+            firstDay = earliestDay
         }
 
         // Step 2: Count the days left
@@ -51,10 +61,10 @@ struct StudyPlanner {
 
     // MARK: - Make the Sessions
     // Puts the topics onto the study days. Doesn't save anything yet.
-    func makeSessions(topics: [String], examDate: Date, today: Date) -> [StudySession] {
+    func makeSessions(topics: [String], examDate: Date, today: Date, daysAhead: Int = 14) -> [StudySession] {
 
         // Step 1: Get the study days
-        let days = studyDays(topicCount: topics.count, examDate: examDate, today: today)
+        let days = studyDays(topicCount: topics.count, examDate: examDate, today: today, daysAhead: daysAhead)
         if days.isEmpty {
             return []
         }
@@ -76,28 +86,224 @@ struct StudyPlanner {
         // Step 4: Make a session for each day, with one checkbox per topic
         var sessions: [StudySession] = []
         for number in 0..<daysForTopics.count {
-            var steps: [StudyStep] = []
-            if groups[number].count == 1 {
-                // The title is already the topic, so don't repeat it
-                steps.append(StudyStep(text: "Go over \(groups[number][0])"))
-            } else {
-                for topic in groups[number] {
-                    steps.append(StudyStep(text: topic))
-                }
-            }
+            let steps = makeSteps(for: groups[number], isDone: false)
             let title = sessionTitle(for: groups[number])
             sessions.append(StudySession(date: daysForTopics[number], title: title, steps: steps))
         }
 
         // Step 5: Add the review session
         if days.count > 1 {
-            let reviewSteps = [
-                StudyStep(text: "Go over all your topics"),
-                StudyStep(text: "Look again at anything that felt hard")
-            ]
-            sessions.append(StudySession(date: days[days.count - 1], title: "Review everything", steps: reviewSteps))
+            sessions.append(reviewSession(on: days[days.count - 1]))
         }
         return sessions
+    }
+
+    // MARK: - Find the Finished Topics
+    // Only looks at the plan, doesn't change it
+    func finishedTopics(topics: [String], sessions: [StudySession]) -> [String] {
+
+        // Step 1: Get the text of every checked step
+        var checkedSteps: [String] = []
+        for session in sessions {
+            for step in session.steps {
+                if step.isDone {
+                    checkedSteps.append(step.text)
+                }
+            }
+        }
+
+        // Step 2: Keep the topics that were checked
+        var finished: [String] = []
+        for topic in topics {
+            // A topic alone on its day is saved as "Go over Mitosis", not "Mitosis"
+            if checkedSteps.contains(topic) || checkedSteps.contains("Go over \(topic)") {
+                finished.append(topic)
+            }
+        }
+        return finished
+    }
+
+    // MARK: - Remake the Sessions
+    // For a plan that changed. Finished topics stay, the rest go over the days left.
+    // Doesn't save anything. Empty means there are no days left, so keep the old plan.
+    func remakeSessions(topics: [String], oldSessions: [StudySession], examDate: Date, today: Date, daysAhead: Int = 14) -> [StudySession] {
+        let startOfToday = Calendar.current.startOfDay(for: today)
+
+        // Step 1: Stop if the exam is today or over
+        if studyDays(topicCount: topics.count, examDate: examDate, today: today).isEmpty {
+            return []
+        }
+
+        // Step 2: Find the topics that still need studying
+        let finished = finishedTopics(topics: topics, sessions: oldSessions)
+        var unfinished: [String] = []
+        for topic in topics {
+            if !finished.contains(topic) {
+                unfinished.append(topic)
+            }
+        }
+
+        // Step 3: Keep the finished topics on their old days
+        var sessions: [StudySession] = []
+        var finishedToday: [String] = []
+        for oldSession in oldSessions.sorted(by: { $0.date < $1.date }) {
+            let done = finishedTopics(topics: topics, sessions: [oldSession])
+            if done.isEmpty {
+                continue
+            }
+            if oldSession.date < startOfToday {
+                let steps = makeSteps(for: done, isDone: true)
+                sessions.append(StudySession(date: oldSession.date, title: sessionTitle(for: done), steps: steps))
+            } else {
+                // Finished today, or early for a later day
+                finishedToday.append(contentsOf: done)
+            }
+        }
+
+        // Step 4: Give the unfinished topics new days. If there are none, only the review is left.
+        if unfinished.isEmpty {
+            sessions.append(reviewSession(on: addDays(-1, to: Calendar.current.startOfDay(for: examDate))))
+        } else {
+            let tomorrow = addDays(1, to: startOfToday)
+            let examIsTomorrow = Calendar.current.isDate(examDate, inSameDayAs: tomorrow)
+            let todayIsDone = isTodayDone(oldSessions: oldSessions, finishedToday: finishedToday, today: today)
+
+            // Don't add more to a finished day, unless it's the last one before the exam
+            var firstDay = startOfToday
+            if todayIsDone && !examIsTomorrow {
+                firstDay = tomorrow
+            }
+            sessions.append(contentsOf: makeSessions(topics: unfinished, examDate: examDate, today: firstDay, daysAhead: daysAhead))
+        }
+        if finishedToday.isEmpty {
+            return sessions
+        }
+
+        // Step 5: Put today's finished topics on today's card, or make one
+        let finishedSteps = makeSteps(for: finishedToday, isDone: true)
+        for session in sessions {
+            if session.date == startOfToday {
+                session.steps = finishedSteps + session.steps
+                return sessions
+            }
+        }
+        sessions.append(StudySession(date: startOfToday, title: sessionTitle(for: finishedToday), steps: finishedSteps))
+        return sessions
+    }
+
+    // MARK: - Move the Plan
+    // Call after an exam's date changes. The screen or service calling this does the saving.
+    func movePlan(for exam: Assignment, oldDate: Date, context: ModelContext) {
+        // Only the time changed, so the study days are still right
+        if Calendar.current.isDate(exam.dueDate, inSameDayAs: oldDate) {
+            return
+        }
+        swapPlan(for: exam, context: context)
+    }
+
+    // MARK: - Move Missed Days
+    // Runs each time the app opens. Topics from a skipped day go onto the days left.
+    func moveMissedDays(context: ModelContext) {
+        let request = FetchDescriptor<Assignment>()
+        guard let assignments = try? context.fetch(request) else { return }
+
+        // Step 1: Remake every plan with a missed day
+        var somethingMoved = false
+        for assignment in assignments {
+            if !assignment.isCompleted && hasMissedDay(assignment) {
+                swapPlan(for: assignment, context: context)
+                somethingMoved = true
+            }
+        }
+        if !somethingMoved {
+            return
+        }
+
+        // Step 2: Save them
+        do {
+            try context.save()
+        } catch {
+            // Put the plans back, the next open tries again
+            context.rollback()
+            print("Couldn't move missed days: \(error)")
+        }
+    }
+
+    // MARK: - Helper: Has a Missed Day
+    // True if a day before today still has something unchecked
+    private func hasMissedDay(_ exam: Assignment) -> Bool {
+        let startOfToday = Calendar.current.startOfDay(for: Date())
+        for session in exam.studySessions ?? [] {
+            if session.date < startOfToday && !session.isDone {
+                return true
+            }
+        }
+        return false
+    }
+
+    // MARK: - Helper: Swap the Plan
+    // Replaces the old study days with new ones. Doesn't save.
+    private func swapPlan(for exam: Assignment, context: ModelContext) {
+        // Step 1: Stop if there's no plan
+        let oldSessions = exam.studySessions ?? []
+        if oldSessions.isEmpty {
+            return
+        }
+
+        // Step 2: Work out the new days. Empty means none are left, so the plan stays as it is.
+        let newSessions = remakeSessions(
+            topics: exam.topics ?? [],
+            oldSessions: oldSessions,
+            examDate: exam.dueDate,
+            today: Date(),
+            daysAhead: daysAhead(for: exam)
+        )
+        if newSessions.isEmpty {
+            return
+        }
+
+        // Step 3: Swap the old days for the new ones
+        for oldSession in oldSessions {
+            context.delete(oldSession)
+        }
+        exam.studySessions = newSessions
+    }
+
+    // MARK: - Helper: Is Today Done
+    // True if something was finished today and nothing on today's card is left
+    private func isTodayDone(oldSessions: [StudySession], finishedToday: [String], today: Date) -> Bool {
+        if finishedToday.isEmpty {
+            return false
+        }
+        for session in oldSessions {
+            if Calendar.current.isDate(session.date, inSameDayAs: today) && !session.isDone {
+                return false
+            }
+        }
+        return true
+    }
+
+    // MARK: - Helper: Steps
+    // One checkbox per topic
+    private func makeSteps(for topics: [String], isDone: Bool) -> [StudyStep] {
+        // The title is already the topic, so don't repeat it
+        if topics.count == 1 {
+            return [StudyStep(text: "Go over \(topics[0])", isDone: isDone)]
+        }
+        var steps: [StudyStep] = []
+        for topic in topics {
+            steps.append(StudyStep(text: topic, isDone: isDone))
+        }
+        return steps
+    }
+
+    // MARK: - Helper: Review Session
+    private func reviewSession(on date: Date) -> StudySession {
+        let steps = [
+            StudyStep(text: "Go over all your topics"),
+            StudyStep(text: "Look again at anything that felt hard")
+        ]
+        return StudySession(date: date, title: "Review everything", steps: steps)
     }
 
     // MARK: - Helper: Session Title

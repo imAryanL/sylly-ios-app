@@ -57,6 +57,31 @@ struct FilledHomeView: View {
     @Binding var navigationState: NavigationState
 
     @State private var showCanvasMatch = false
+    @State private var examToStudy: Assignment?   // opens its plan from the Today card
+
+    // MARK: - Today's Study Session
+    // The one to show in the Today card. nil = nothing left to study today, so no card.
+    private var todaySession: StudySession? {
+        var soonest: StudySession?
+        var soonestDate = Date.distantFuture
+
+        for course in courses {
+            for exam in course.assignments {
+                if exam.isCompleted {
+                    continue
+                }
+                for session in exam.studySessions ?? [] {
+                    let isToday = Calendar.current.isDateInToday(session.date)
+                    // Two exams today = the sooner one goes first
+                    if isToday && !session.isDone && exam.dueDate < soonestDate {
+                        soonest = session
+                        soonestDate = exam.dueDate
+                    }
+                }
+            }
+        }
+        return soonest
+    }
 
     // MARK: - Helper: Next Due Date
     private func getNextDueDate(for course: Course) -> Date {
@@ -91,6 +116,15 @@ struct FilledHomeView: View {
                             showCanvasMatch = true
                         } label: {
                             CanvasCoursesCard(count: newCanvasGroups.count)
+                        }
+                        .buttonStyle(PressableButtonStyle())
+                    }
+
+                    if let session = todaySession, let exam = session.exam {
+                        Button {
+                            examToStudy = exam
+                        } label: {
+                            TodayStudyCard(session: session, exam: exam)
                         }
                         .buttonStyle(PressableButtonStyle())
                     }
@@ -131,8 +165,75 @@ struct FilledHomeView: View {
             .sheet(isPresented: $showCanvasMatch, onDismiss: onCanvasMatchClosed) {
                 CanvasMatchSheet(groups: newCanvasGroups)
             }
+            // Not a NavigationLink: checking the last step removes the card, which could close the plan too
+            .navigationDestination(item: $examToStudy) { exam in
+                StudyPlanView(exam: exam)
+            }
         }
     }
+
+// MARK: - Today Study Card
+// Today's topic from a study plan, blue like the Today card on the plan screen
+struct TodayStudyCard: View {
+
+    let session: StudySession
+    let exam: Assignment
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Today")
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                    .foregroundColor(ClassInfoColors.pill)
+                Text(session.title)
+                    .font(.title3)
+                    .fontWeight(.bold)
+                Text("For \(exam.title), \(daysLeftText)")
+                    .font(.subheadline)
+
+                Text("Start")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundColor(ClassInfoColors.pillText)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 8)
+                    .background(ClassInfoColors.pill)
+                    .clipShape(Capsule())
+                    .padding(.top, 8)
+            }
+            .foregroundColor(ClassInfoColors.navy)
+            .multilineTextAlignment(.leading)
+
+            Spacer()
+
+            Image(decorative: "SyllyReading")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 84, height: 84)
+        }
+        .padding()
+        .background(ClassInfoColors.card)
+        .cornerRadius(12)
+        .padding(.horizontal)
+    }
+
+    // "tomorrow", or "in 4 days"
+    private var daysLeftText: String {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let examDay = calendar.startOfDay(for: exam.dueDate)
+        let days = calendar.dateComponents([.day], from: today, to: examDay).day ?? 0
+
+        if days <= 0 {
+            return "today"
+        } else if days == 1 {
+            return "tomorrow"
+        } else {
+            return "in \(days) days"
+        }
+    }
+}
 
 // MARK: - Canvas Courses Card
 // Same size as a course card, orange so it stands out from them
