@@ -334,6 +334,10 @@ struct StudySessionCard: View {
 
             if isOpen {
                 ForEach(session.steps.indices, id: \.self) { index in
+                    if startsNewTopic(at: index) {
+                        topicName(session.steps[index].topic ?? "")
+                            .padding(.top, spaceAboveTopic(at: index))
+                    }
                     Button(action: { checkStep(at: index) }) {
                         stepRow(session.steps[index])
                     }
@@ -356,7 +360,7 @@ struct StudySessionCard: View {
                         .font(.caption)
                         .fontWeight(.semibold)
                         .foregroundColor(ClassInfoColors.pill)
-                    Text(session.title)
+                    Text(todayTitle)
                         .font(.headline)
                         .foregroundColor(ClassInfoColors.navy)
                 } else {
@@ -381,6 +385,59 @@ struct StudySessionCard: View {
             }
         }
         .contentShape(Rectangle())   // the empty part of the row can be tapped too
+    }
+
+    // MARK: - Topic Name
+    // The small title above a topic's steps
+    private func topicName(_ name: String) -> some View {
+        Text(name)
+            .font(.subheadline)
+            .fontWeight(.semibold)
+            .foregroundColor(isToday ? ClassInfoColors.navy : .primary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    // Every topic on this day. Review day has none.
+    private var topics: [String] {
+        var names: [String] = []
+        for step in session.steps {
+            if let topic = step.topic {
+                if !names.contains(topic) {
+                    names.append(topic)
+                }
+            }
+        }
+        return names
+    }
+
+    // The names are right below, so today only says how many there are
+    private var todayTitle: String {
+        if topics.count > 1 {
+            return "\(topics.count) topics"
+        }
+        return session.title
+    }
+
+    // True on a topic's first step, so its name only shows once
+    private func startsNewTopic(at index: Int) -> Bool {
+        // With one topic, the card's title already says it
+        if topics.count < 2 {
+            return false
+        }
+        if index == 0 {
+            return true
+        }
+        return session.steps[index].topic != session.steps[index - 1].topic
+    }
+
+    // The first topic is already close to the title, the others need a gap
+    private func spaceAboveTopic(at index: Int) -> CGFloat {
+        if index == 0 {
+            return 0
+        } else {
+            return 8
+        }
     }
 
     // MARK: - Step Row

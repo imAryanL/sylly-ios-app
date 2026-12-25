@@ -42,4 +42,5 @@ class StudySession {
 struct StudyStep: Codable {
     var text: String
     var isDone: Bool = false
+    var topic: String?    // the topic it's for, nil on review day
 }

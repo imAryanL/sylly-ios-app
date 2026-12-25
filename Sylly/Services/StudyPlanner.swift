@@ -61,7 +61,8 @@ struct StudyPlanner {
 
     // MARK: - Make the Sessions
     // Puts the topics onto the study days. Doesn't save anything yet.
-    func makeSessions(topics: [String], examDate: Date, today: Date, daysAhead: Int = 14) -> [StudySession] {
+    // steps are the ones Claude found in the study guide, for every topic
+    func makeSessions(topics: [String], steps: [StudyStep] = [], examDate: Date, today: Date, daysAhead: Int = 14) -> [StudySession] {
 
         // Step 1: Get the study days
         let days = studyDays(topicCount: topics.count, examDate: examDate, today: today, daysAhead: daysAhead)
@@ -83,12 +84,12 @@ struct StudyPlanner {
             groups[groupNumber].append(topics[number])
         }
 
-        // Step 4: Make a session for each day, with one checkbox per topic
+        // Step 4: Make a session for each day, with its topics' steps
         var sessions: [StudySession] = []
         for number in 0..<daysForTopics.count {
-            let steps = makeSteps(for: groups[number], isDone: false)
+            let daySteps = pickSteps(for: groups[number], from: steps)
             let title = sessionTitle(for: groups[number])
-            sessions.append(StudySession(date: daysForTopics[number], title: title, steps: steps))
+            sessions.append(StudySession(date: daysForTopics[number], title: title, steps: daySteps))
         }
 
         // Step 5: Add the review session
@@ -99,24 +100,27 @@ struct StudyPlanner {
     }
 
     // MARK: - Find the Finished Topics
-    // Only looks at the plan, doesn't change it
+    // A topic is finished when all of its steps are checked. Doesn't change the plan.
     func finishedTopics(topics: [String], sessions: [StudySession]) -> [String] {
+        var finished: [String] = []
 
-        // Step 1: Get the text of every checked step
-        var checkedSteps: [String] = []
-        for session in sessions {
-            for step in session.steps {
-                if step.isDone {
-                    checkedSteps.append(step.text)
+        for topic in topics {
+            // Step 1: Count the topic's steps, and how many are checked
+            var stepCount = 0
+            var checkedCount = 0
+            for session in sessions {
+                for step in session.steps {
+                    if step.topic == topic {
+                        stepCount += 1
+                        if step.isDone {
+                            checkedCount += 1
+                        }
+                    }
                 }
             }
-        }
 
-        // Step 2: Keep the topics that were checked
-        var finished: [String] = []
-        for topic in topics {
-            // A topic alone on its day is saved as "Go over Mitosis", not "Mitosis"
-            if checkedSteps.contains(topic) || checkedSteps.contains("Go over \(topic)") {
+            // Step 2: Keep it if they're all checked
+            if stepCount > 0 && checkedCount == stepCount {
                 finished.append(topic)
             }
         }
@@ -143,7 +147,13 @@ struct StudyPlanner {
             }
         }
 
-        // Step 3: Keep the finished topics on their old days
+        // Step 3: Get every step from the old plan, so moved topics keep their steps and checks
+        var oldSteps: [StudyStep] = []
+        for oldSession in oldSessions {
+            oldSteps.append(contentsOf: oldSession.steps)
+        }
+
+        // Step 4: Keep the finished topics on their old days
         var sessions: [StudySession] = []
         var finishedToday: [String] = []
         for oldSession in oldSessions.sorted(by: { $0.date < $1.date }) {
@@ -152,15 +162,15 @@ struct StudyPlanner {
                 continue
             }
             if oldSession.date < startOfToday {
-                let steps = makeSteps(for: done, isDone: true)
-                sessions.append(StudySession(date: oldSession.date, title: sessionTitle(for: done), steps: steps))
+                let doneSteps = pickSteps(for: done, from: oldSteps)
+                sessions.append(StudySession(date: oldSession.date, title: sessionTitle(for: done), steps: doneSteps))
             } else {
                 // Finished today, or early for a later day
                 finishedToday.append(contentsOf: done)
             }
         }
 
-        // Step 4: Give the unfinished topics new days. If there are none, only the review is left.
+        // Step 5: Give the unfinished topics new days. If there are none, only the review is left.
         if unfinished.isEmpty {
             sessions.append(reviewSession(on: addDays(-1, to: Calendar.current.startOfDay(for: examDate))))
         } else {
@@ -173,14 +183,14 @@ struct StudyPlanner {
             if todayIsDone && !examIsTomorrow {
                 firstDay = tomorrow
             }
-            sessions.append(contentsOf: makeSessions(topics: unfinished, examDate: examDate, today: firstDay, daysAhead: daysAhead))
+            sessions.append(contentsOf: makeSessions(topics: unfinished, steps: oldSteps, examDate: examDate, today: firstDay, daysAhead: daysAhead))
         }
         if finishedToday.isEmpty {
             return sessions
         }
 
-        // Step 5: Put today's finished topics on today's card, or make one
-        let finishedSteps = makeSteps(for: finishedToday, isDone: true)
+        // Step 6: Put today's finished topics on today's card, or make one
+        let finishedSteps = pickSteps(for: finishedToday, from: oldSteps)
         for session in sessions {
             if session.date == startOfToday {
                 session.steps = finishedSteps + session.steps
@@ -283,18 +293,23 @@ struct StudyPlanner {
         return true
     }
 
-    // MARK: - Helper: Steps
-    // One checkbox per topic
-    private func makeSteps(for topics: [String], isDone: Bool) -> [StudyStep] {
-        // The title is already the topic, so don't repeat it
-        if topics.count == 1 {
-            return [StudyStep(text: "Go over \(topics[0])", isDone: isDone)]
-        }
-        var steps: [StudyStep] = []
+    // MARK: - Helper: Pick Steps
+    // The steps for one day's topics. A topic with no steps gets one "Go over" checkbox.
+    private func pickSteps(for topics: [String], from steps: [StudyStep]) -> [StudyStep] {
+        var daySteps: [StudyStep] = []
         for topic in topics {
-            steps.append(StudyStep(text: topic, isDone: isDone))
+            var topicSteps: [StudyStep] = []
+            for step in steps {
+                if step.topic == topic {
+                    topicSteps.append(step)
+                }
+            }
+            if topicSteps.isEmpty {
+                topicSteps.append(StudyStep(text: "Go over \(topic)", topic: topic))
+            }
+            daySteps.append(contentsOf: topicSteps)
         }
-        return steps
+        return daySteps
     }
 
     // MARK: - Helper: Review Session

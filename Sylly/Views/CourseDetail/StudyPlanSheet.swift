@@ -367,6 +367,17 @@ struct StudyPlanSheet: View {
         }
     }
 
+    // Turns the guide's steps into checkboxes that know their topic
+    private func guideSteps() -> [StudyStep] {
+        var steps: [StudyStep] = []
+        for topic in guideTopics {
+            for text in topic.steps {
+                steps.append(StudyStep(text: text, topic: topic.name))
+            }
+        }
+        return steps
+    }
+
     // MARK: - Save the Plan
     // Returns true if the save worked, false if it failed
     private func savePlan() -> Bool {
@@ -394,7 +405,13 @@ struct StudyPlanSheet: View {
                 daysAhead: daysAhead
             )
         } else {
-            sessions = planner.makeSessions(topics: allTopics, examDate: exam.dueDate, today: Date(), daysAhead: daysAhead)
+            sessions = planner.makeSessions(
+                topics: allTopics,
+                steps: guideSteps(),
+                examDate: exam.dueDate,
+                today: Date(),
+                daysAhead: daysAhead
+            )
         }
         if sessions.isEmpty {
             return false

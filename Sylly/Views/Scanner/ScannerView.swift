@@ -449,7 +449,7 @@ struct DocumentScannerView: UIViewControllerRepresentable {
             var pages: [ScannedPage] = []
             // Get each page from the scan
             for pageIndex in 0..<scan.pageCount {
-                pages.append(ScannedPage(image: scan.imageOfPage(at: pageIndex)))
+                pages.append(ScannedPage(image: shrinkPhoto(scan.imageOfPage(at: pageIndex))))
             }
             // Send all pages back to SwiftUI
             parent.scannedPages = pages
@@ -468,6 +468,29 @@ struct DocumentScannerView: UIViewControllerRepresentable {
             parent.dismiss()
         }
     }
+}
+
+// MARK: - Shrink a Photo
+// Phone photos are much bigger than Sylly needs to read text, and 30 of them use too much memory.
+// nonisolated = photos load in the background, so this has to work there too
+nonisolated func shrinkPhoto(_ photo: UIImage) -> UIImage {
+    // Goes by the short side, so a really long screenshot stays readable
+    let biggestShortSide: CGFloat = 1800
+    let shortSide = min(photo.size.width, photo.size.height)
+
+    // Already small enough
+    if shortSide <= biggestShortSide {
+        return photo
+    }
+
+    let amount = biggestShortSide / shortSide
+    let newSize = CGSize(width: photo.size.width * amount, height: photo.size.height * amount)
+
+    // If iOS can't shrink it, the big one still works
+    guard let smallPhoto = photo.preparingThumbnail(of: newSize) else {
+        return photo
+    }
+    return smallPhoto
 }
 
 // MARK: - Photo Library Picker (Multi-Select)
@@ -540,7 +563,9 @@ struct PhotoLibraryPicker: UIViewControllerRepresentable {
                 group.enter()
                 result.itemProvider.loadObject(ofClass: UIImage.self) { object, error in
                     if let image = object as? UIImage {
-                        imageQueue.sync { images[index] = image }
+                        // Shrink each one as it loads, so the big ones never pile up
+                        let smallImage = shrinkPhoto(image)
+                        imageQueue.sync { images[index] = smallImage }
                     } else if let error = error {
                         print("Photo \(index + 1) failed to load: \(error.localizedDescription)")
                     }
@@ -689,8 +714,12 @@ struct FilePicker: UIViewControllerRepresentable {
                     height: pageRect.height * scale
                 )
 
+                // 1 = stay at 2x. iOS would multiply it by the screen's 3x too, and long PDFs use too much memory.
+                let format = UIGraphicsImageRendererFormat()
+                format.scale = 1
+
                 // UIGraphicsImageRenderer draws the PDF page into a UIImage
-                let renderer = UIGraphicsImageRenderer(size: renderSize)
+                let renderer = UIGraphicsImageRenderer(size: renderSize, format: format)
                 let image = renderer.image { context in
                     // White background (PDFs can have transparent backgrounds)
                     UIColor.white.set()
