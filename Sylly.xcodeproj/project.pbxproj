@@ -26,6 +26,7 @@
 		92C1A0012F80000000AA0001 /* ClassInfoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92C1A0022F80000000AA0002 /* ClassInfoView.swift */; };
 		92E1A0072F90000000AA0007 /* StudyPlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E1A0082F90000000AA0008 /* StudyPlanView.swift */; };
 		92E1A0092F90000000AA0009 /* StudyPlanSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E1A00A2F90000000AA000A /* StudyPlanSheet.swift */; };
+		92F1A0012FA0000000AA0001 /* CoursePDFView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92F1A0022FA0000000AA0002 /* CoursePDFView.swift */; };
 		92958C892F4AD1F000C12F6D /* AddAssignmentSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92958C882F4AD1F000C12F6D /* AddAssignmentSheet.swift */; };
 		929B182930CCCE4900D42746 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 929B182830CCCE4900D42746 /* WidgetKit.framework */; };
 		929B182B30CCCE4900D42746 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 929B182A30CCCE4900D42746 /* SwiftUI.framework */; };
@@ -103,6 +104,7 @@
 		92C1A0022F80000000AA0002 /* ClassInfoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClassInfoView.swift; sourceTree = "<group>"; };
 		92E1A0082F90000000AA0008 /* StudyPlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyPlanView.swift; sourceTree = "<group>"; };
 		92E1A00A2F90000000AA000A /* StudyPlanSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyPlanSheet.swift; sourceTree = "<group>"; };
+		92F1A0022FA0000000AA0002 /* CoursePDFView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoursePDFView.swift; sourceTree = "<group>"; };
 		928A79E72F29FCB6008AE582 /* CourseDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseDetailView.swift; sourceTree = "<group>"; };
 		92958C882F4AD1F000C12F6D /* AddAssignmentSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddAssignmentSheet.swift; sourceTree = "<group>"; };
 		929B182030CCCAA800D42746 /* SyllyRelease.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SyllyRelease.entitlements; sourceTree = "<group>"; };
@@ -322,6 +324,7 @@
 				92C1A0022F80000000AA0002 /* ClassInfoView.swift */,
 				92E1A0082F90000000AA0008 /* StudyPlanView.swift */,
 				92E1A00A2F90000000AA000A /* StudyPlanSheet.swift */,
+				92F1A0022FA0000000AA0002 /* CoursePDFView.swift */,
 				92F1E50A2F2ADFD100A14A6D /* AssignmentListView.swift */,
 				92F1E50C2F2AF8F900A14A6D /* AssignmentDetailRow.swift */,
 				92F1E50E2F2AFBA700A14A6D /* EmptyCourseView.swift */,
@@ -509,6 +512,7 @@
 				92C1A0012F80000000AA0001 /* ClassInfoView.swift in Sources */,
 				92E1A0072F90000000AA0007 /* StudyPlanView.swift in Sources */,
 				92E1A0092F90000000AA0009 /* StudyPlanSheet.swift in Sources */,
+				92F1A0012FA0000000AA0001 /* CoursePDFView.swift in Sources */,
 				924B9EDF2F274080001C7C66 /* Assignment.swift in Sources */,
 				92E1A0032F90000000AA0003 /* StudySession.swift in Sources */,
 				92F1E50F2F2AFBA700A14A6D /* EmptyCourseView.swift in Sources */,

@@ -23,6 +23,8 @@ struct CourseDetailView: View {
     @State private var examToPlan: Assignment?      // opens the setup sheet
     @State private var examWithPlan: Assignment?    // opens the plan screen
     @State private var examAfterEdit: Assignment?   // its plan opens once the edit sheet closes
+    @State private var sharedPDF: SharedPDF?        // opens the share sheet
+    @State private var showShareError = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -61,6 +63,20 @@ struct CourseDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
 
         .toolbar {
+            // MARK: - Share Button
+            // Only when there's something to share
+            if !course.assignments.isEmpty {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button(action: {
+                        shareCourse()
+                    }) {
+                        Image(systemName: "square.and.arrow.up")
+                            .foregroundColor(AppColors.primary)
+                    }
+                    .accessibilityLabel("Share Course")
+                }
+            }
+
             // MARK: - Top Right Menu Button
             // Three-dot menu for edit/delete options
             ToolbarItem(placement: .navigationBarTrailing) {
@@ -135,6 +151,17 @@ struct CourseDetailView: View {
         }
         .navigationDestination(item: $examWithPlan) { exam in
             StudyPlanView(exam: exam)
+        }
+
+        // MARK: - Share Course
+        .sheet(item: $sharedPDF) { pdf in
+            ShareSheet(url: pdf.url)
+                .presentationDetents([.medium, .large])
+        }
+        .alert("Couldn't make the PDF", isPresented: $showShareError) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text("Please try sharing this course again.")
         }
 
         // MARK: - Delete Confirmation Alert
@@ -223,6 +250,16 @@ struct CourseDetailView: View {
         if let exam = examAfterEdit {
             examAfterEdit = nil
             openPlan(for: exam)
+        }
+    }
+
+    // MARK: - Share Course Function
+    // Makes the PDF, then opens the share sheet with it
+    private func shareCourse() {
+        if let url = CoursePDFView(course: course).makePDF() {
+            sharedPDF = SharedPDF(url: url)
+        } else {
+            showShareError = true
         }
     }
 
