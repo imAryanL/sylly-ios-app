@@ -41,22 +41,34 @@ struct EditAssignmentDetailSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Title") {
-                    TextField("Assignment title", text: $title)
-                }
+                Section {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Title")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
 
-                Section("Due") {
-                    DatePicker("Date", selection: $dueDate, displayedComponents: .date)
+                        TextField("Assignment title", text: $title)
+                    }
 
-                    Toggle("Set a time", isOn: $hasTime)
-                        .tint(AppColors.primary)
+                    DatePicker(selection: $dueDate, displayedComponents: .date) {
+                        HStack {
+                            SettingsIcon(icon: "calendar", color: .red)
+                            Text("Date")
+                        }
+                    }
+
+                    Toggle(isOn: $hasTime) {
+                        HStack {
+                            SettingsIcon(icon: "clock.fill", color: .orange)
+                            Text("Set a time")
+                        }
+                    }
+                    .tint(AppColors.primary)
 
                     if hasTime {
                         DatePicker("Time", selection: $assignmentTime, displayedComponents: .hourAndMinute)
                     }
-                }
 
-                Section("Type") {
                     Picker("Type", selection: $assignmentType) {
                         ForEach(assignmentTypes, id: \.self) { type in
                             Text(type).tag(type)
@@ -67,21 +79,33 @@ struct EditAssignmentDetailSheet: View {
                     .labelsHidden()
                 }
 
+                Section {
+                    Toggle(isOn: $isCompleted) {
+                        HStack {
+                            SettingsIcon(icon: "checkmark", color: .green)
+                            Text("Completed")
+                        }
+                    }
+                    .tint(AppColors.primary)
+                }
+
                 if canHavePlan {
                     Section {
                         Button(action: openStudyPlan) {
-                            Text(planButtonTitle)
-                                .fontWeight(.semibold)
-                                .foregroundColor(AppColors.primary)
-                                .frame(maxWidth: .infinity)
+                            HStack {
+                                SettingsIcon(icon: "book.fill", color: AppColors.primary)
+                                Text("Study plan")
+                                    .foregroundColor(.primary)
+                                Spacer()
+                                Text(planAction)
+                                    .foregroundColor(.secondary)
+                                Image(systemName: AppIcons.chevronRight)
+                                    .font(.caption)
+                                    .foregroundColor(.gray)
+                            }
                         }
                         .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
-                }
-
-                Section {
-                    Toggle("Completed", isOn: $isCompleted)
-                        .tint(AppColors.primary)
                 }
 
                 Section {
@@ -183,12 +207,13 @@ struct EditAssignmentDetailSheet: View {
         return isAfterToday && !isCompleted
     }
 
-    private var planButtonTitle: String {
+    // The gray word on the right of the Study plan row
+    private var planAction: String {
         let sessions = assignment.studySessions ?? []
         if sessions.isEmpty {
-            return "Make a study plan"
+            return "Make"
         }
-        return "View study plan"
+        return "View"
     }
 
     // Save first, so the plan uses the date on this screen

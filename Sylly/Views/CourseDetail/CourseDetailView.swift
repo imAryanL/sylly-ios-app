@@ -96,6 +96,7 @@ struct CourseDetailView: View {
                     }) {
                         Label("Delete Course", systemImage: "trash")
                     }
+                    .tint(.red)   // without this the trash icon is blue
                 } label: {
                     Image(systemName: "ellipsis")  // Three dots icon
                         .foregroundColor(AppColors.primary)  // Make it blue

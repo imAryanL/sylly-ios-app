@@ -79,6 +79,7 @@ struct StudyPlanView: View {
                     }) {
                         Label("Delete Study Plan", systemImage: "trash")
                     }
+                    .tint(.red)   // without this the trash icon is blue
                 } label: {
                     Image(systemName: "ellipsis")
                         .foregroundColor(AppColors.primary)

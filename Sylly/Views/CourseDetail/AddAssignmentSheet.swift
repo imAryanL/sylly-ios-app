@@ -34,22 +34,34 @@ struct AddAssignmentSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Title") {
-                    TextField("Assignment title", text: $title)
-                }
+                Section {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Title")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
 
-                Section("Due") {
-                    DatePicker("Date", selection: $dueDate, displayedComponents: .date)
+                        TextField("Assignment title", text: $title)
+                    }
 
-                    Toggle("Set a time", isOn: $hasTime)
-                        .tint(AppColors.primary)
+                    DatePicker(selection: $dueDate, displayedComponents: .date) {
+                        HStack {
+                            SettingsIcon(icon: "calendar", color: .red)
+                            Text("Date")
+                        }
+                    }
+
+                    Toggle(isOn: $hasTime) {
+                        HStack {
+                            SettingsIcon(icon: "clock.fill", color: .orange)
+                            Text("Set a time")
+                        }
+                    }
+                    .tint(AppColors.primary)
 
                     if hasTime {
                         DatePicker("Time", selection: $assignmentTime, displayedComponents: .hourAndMinute)
                     }
-                }
 
-                Section("Type") {
                     Picker("Assignment Type", selection: $assignmentType) {
                         ForEach(assignmentTypes, id: \.self) { type in
                             Text(type).tag(type)

@@ -41,17 +41,7 @@ struct AddCourseSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    HStack {
-                        Spacer()
-                        Image(systemName: icon)
-                            .font(.system(size: 40))
-                            .foregroundColor(.white)
-                            .frame(width: 80, height: 80)
-                            .background(AppColors.color(from: color))
-                            .cornerRadius(16)
-                        Spacer()
-                    }
-                    .listRowBackground(Color.clear)
+                    CoursePreviewRow(name: name, code: code, icon: icon, color: color)
                 }
 
                 Section("Course") {

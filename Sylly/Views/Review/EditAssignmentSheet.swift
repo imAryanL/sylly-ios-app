@@ -23,15 +23,22 @@ struct EditAssignmentSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Title") {
-                    TextField("Assignment title", text: $title)
-                }
+                Section {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Title")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
 
-                Section("Due") {
-                    DatePicker("Date", selection: $date, displayedComponents: .date)
-                }
+                        TextField("Assignment title", text: $title)
+                    }
 
-                Section("Type") {
+                    DatePicker(selection: $date, displayedComponents: .date) {
+                        HStack {
+                            SettingsIcon(icon: "calendar", color: .red)
+                            Text("Date")
+                        }
+                    }
+
                     Picker("Assignment Type", selection: $selectedType) {
                         ForEach(types, id: \.self) { type in
                             Text(type).tag(type)
@@ -50,6 +57,7 @@ struct EditAssignmentSheet: View {
                         dismiss()
                     } label: {
                         Text("Skip this assignment")
+                            .foregroundColor(AppColors.primary)
                             .frame(maxWidth: .infinity)
                     }
                 }

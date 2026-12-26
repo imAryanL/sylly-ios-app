@@ -34,19 +34,9 @@ struct EditCourseSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                // Uses the drafts, so it changes before Save
                 Section {
-                    HStack {
-                        Spacer()
-                        Image(systemName: draftIcon)
-                            .font(.system(size: 40))
-                            .foregroundColor(.white)
-                            .frame(width: 80, height: 80)
-                            .background(AppColors.color(from: draftColor))
-                            .cornerRadius(16)
-                        Spacer()
-                    }
-                    // No card behind the preview — it is the result, not a control.
-                    .listRowBackground(Color.clear)
+                    CoursePreviewRow(name: draftName, code: draftCode, icon: draftIcon, color: draftColor)
                 }
 
                 Section("Course") {
@@ -120,6 +110,45 @@ struct EditCourseSheet: View {
     }
 }
 
+// MARK: - Course Preview Row
+// How the course looks right now. Edit course and New course both use it.
+struct CoursePreviewRow: View {
+    let name: String
+    let code: String
+    let icon: String
+    let color: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.title2)
+                .foregroundColor(.white)
+                .frame(width: 48, height: 48)
+                .background(AppColors.color(from: color))
+                .cornerRadius(12)
+
+            VStack(alignment: .leading, spacing: 2) {
+                if name.isEmpty {
+                    Text("Course name")
+                        .font(.headline)
+                        .foregroundColor(.secondary)
+                } else {
+                    Text(name)
+                        .font(.headline)
+                }
+
+                // The code is optional
+                if !code.isEmpty {
+                    Text(code)
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                }
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
 // MARK: - Icon Picker Grid
 struct IconPickerGrid: View {
     @Binding var selectedIcon: String
@@ -161,7 +190,7 @@ struct ColorPickerRow: View {
     let bottomColors = ["pink", "purple", "blue", "black", "gray"]
     
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 14) {
             // Top row
             HStack(spacing: 12) {
                 ForEach(topColors, id: \.self) { color in
@@ -176,6 +205,7 @@ struct ColorPickerRow: View {
                 }
             }
         }
+        .padding(.vertical, 4)
     }
 
     // Reusable color button
@@ -196,6 +226,7 @@ struct ColorPickerRow: View {
             }
         }
         .buttonStyle(.plain)
+        .frame(maxWidth: .infinity)   // spreads the 5 colors across the row
     }
 }
 

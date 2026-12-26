@@ -56,8 +56,13 @@ struct FilledHomeView: View {
     // MARK: - Navigation
     @Binding var navigationState: NavigationState
 
+    @Environment(\.modelContext) private var modelContext
+
     @State private var showCanvasMatch = false
     @State private var examToStudy: Assignment?   // opens its plan from the Today card
+    @State private var courseToEdit: Course?      // picked by holding its card
+    @State private var courseToDelete: Course?    // same, but only deleted after the alert
+    @State private var showDeleteAlert = false
 
     // MARK: - Today's Study Session
     // The one to show in the Today card. nil = nothing left to study today, so no card.
@@ -139,6 +144,21 @@ struct FilledHomeView: View {
                             CourseCard(course: course)
                         }
                         .buttonStyle(PressableButtonStyle())
+                        // Hold a card to edit or delete it without opening the course
+                        .contextMenu {
+                            Button {
+                                courseToEdit = course
+                            } label: {
+                                Label("Edit Course", systemImage: "pencil")
+                            }
+                            Button(role: .destructive) {
+                                courseToDelete = course
+                                showDeleteAlert = true
+                            } label: {
+                                Label("Delete Course", systemImage: "trash")
+                            }
+                            .tint(.red)   // without this the trash icon is blue
+                        }
                     }
                         // Jumps to the Scan tab
                         Button(action: {
@@ -165,9 +185,55 @@ struct FilledHomeView: View {
             .sheet(isPresented: $showCanvasMatch, onDismiss: onCanvasMatchClosed) {
                 CanvasMatchSheet(groups: newCanvasGroups)
             }
+            // Same edit sheet as the course page
+            .sheet(item: $courseToEdit) { course in
+                EditCourseSheet(
+                    courseName: Binding(
+                        get: { course.name },
+                        set: { course.name = $0 }
+                    ),
+                    courseCode: Binding(
+                        get: { course.code },
+                        set: { course.code = $0 }
+                    ),
+                    courseIcon: Binding(
+                        get: { course.icon },
+                        set: { course.icon = $0 }
+                    ),
+                    courseColor: Binding(
+                        get: { course.color },
+                        set: { course.color = $0 }
+                    )
+                )
+            }
+            // Same words as the course page
+            .alert("Delete Course?", isPresented: $showDeleteAlert, presenting: courseToDelete) { course in
+                Button("Cancel", role: .cancel) { }
+                Button("Delete", role: .destructive) {
+                    deleteCourse(course)
+                }
+            } message: { course in
+                Text("Are you sure you want to delete \(course.name) and all its assignments? This cannot be undone.")
+            }
             // Not a NavigationLink: checking the last step removes the card, which could close the plan too
             .navigationDestination(item: $examToStudy) { exam in
                 StudyPlanView(exam: exam)
+            }
+        }
+
+        // MARK: - Delete Course
+        private func deleteCourse(_ course: Course) {
+            // Step 1: Delete it, its assignments go with it
+            modelContext.delete(course)
+
+            // Step 2: Save, then rebook so its reminders are gone too
+            do {
+                try modelContext.save()
+                NotificationService.shared.refreshAll(context: modelContext)
+            } catch {
+                // Undo it, so the course comes back
+                modelContext.rollback()
+                print("Error deleting course: \(error)")
             }
         }
     }
