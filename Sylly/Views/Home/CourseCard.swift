@@ -6,69 +6,64 @@
 
 import SwiftUI
 
+// One class on Home, a tile in the class's own color
 struct CourseCard: View {
 
     let course: Course
 
+    @Environment(\.colorScheme) private var colorScheme
+
     // MARK: - Body
     var body: some View {
-        HStack(spacing: 12) {
-            
-            // Course icon in colored container
-            Image(systemName: course.icon)
-                .font(.title)
-                .foregroundColor(.white)
-                .frame(width: 56, height: 56)
-                .background(AppColors.color(from: course.color))
-                .cornerRadius(12)
-            
-            // Course info
-            VStack(alignment: .leading, spacing: 4) {
-                // The code is optional for a course added by hand
-                if !course.code.isEmpty {
-                    Text(course.code)
-                        .font(.caption)
-                        .foregroundColor(AppColors.primary)
-                }
-                
-                Text(course.name)
-                    .font(.headline)
-                    .foregroundColor(.primary)
-                
-                // Next assignment info, this checks if there is an upcoming assignment to show
-                if let nextAssignment = getNextAssignment() {
-                    // No "Next:" prefix — the line under the course name already
-                    // reads as what's coming, and dropping it buys room for the title.
-                    Text(nextAssignment.title)
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                        .lineLimit(1)
+        VStack(alignment: .leading, spacing: 2) {
 
-                    // Urgency text on second line (more visible this way)
-                    // Bigger than the rest — it's the line people open the app for.
+            // Icon on the left, when it's due on the right
+            HStack(alignment: .top) {
+                Image(systemName: course.icon)
+                    .font(.title)
+                    .frame(height: 34)
+
+                Spacer(minLength: 4)
+
+                if let nextAssignment = getNextAssignment() {
                     Text(dueText(for: nextAssignment))
                         .font(.subheadline)
-                        .foregroundColor(urgencyColor(for: nextAssignment))
-                        .fontWeight(.bold)
-                } else {
-                    Text("No upcoming assignments")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        
-                    }
-                    
+                        .fontWeight(.semibold)
+                        .lineLimit(1)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 5)
+                        .background(Color.white.opacity(0.25))
+                        .clipShape(Capsule())
+                }
             }
-            Spacer() // Pushing everything of the course content to the left side and making the chevron right symbol to the right side of the card
-            
-            Image(systemName: AppIcons.chevronRight)
-                .foregroundColor(.gray)
-        }
-        .padding()
-        .background(Color(UIColor.secondarySystemGroupedBackground))
-        .cornerRadius(12)
-        .shadow(color: .black.opacity(0.05), radius: 5)
-        .padding(.horizontal)
 
+            Spacer(minLength: 0)
+
+            Text(course.name)
+                .font(.callout)
+                .fontWeight(.bold)
+                .lineLimit(2)
+
+            // Long names stop at two lines, the course page shows the rest
+            Text(getNextAssignment()?.title ?? "No upcoming assignments")
+                .font(.footnote)
+                .lineLimit(2)
+        }
+        .multilineTextAlignment(.leading)
+        .foregroundColor(.white)
+        .padding(12)
+        .frame(maxWidth: .infinity, minHeight: 140, alignment: .leading)
+        .background(tileColor)
+        .cornerRadius(18)
+    }
+
+    // MARK: - Helper: Tile Color
+    private var tileColor: Color {
+        // A black tile would disappear on the black background in dark mode
+        if course.color.lowercased() == "black" && colorScheme == .dark {
+            return Color(.systemGray5)
+        }
+        return AppColors.color(from: course.color)
     }
 
     // MARK: - Helper: Next Assignment
@@ -114,26 +109,7 @@ struct CourseCard: View {
             return formatter.string(from: assignment.dueDate)
         }
     }
-
-    // MARK: - Helper: Urgency Color
-    private func urgencyColor(for assignment: Assignment) -> Color {
-        // Strip time components for accurate day count (same pattern as dueText)
-        let calendar = Calendar.current
-        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: Date()), to: calendar.startOfDay(for: assignment.dueDate)).day ?? 0
-
-        // Pick a color based on that number
-        if days <= 2 {
-            // Close date compared to current date. Use the 'Urgent' color (Red)
-            return AppColors.urgent
-        } else if days <= 7 {
-            // Coming up soon. Use the 'Warning' color (Yellow/Orange)
-            return AppColors.warning
-        } else {
-            // Far away. Use the 'Neutral' color (Gray/Blue)
-            return AppColors.neutral
-        }
-    }
-    }
+}
 
 // MARK: - Preview
 #Preview {
@@ -148,5 +124,5 @@ struct CourseCard: View {
     
     // show the CourseCard using that fake data
     return CourseCard(course: course)
-        .padding() // Add space around the card so it's easy to see
+        .frame(width: 180) // About the size it gets on Home
 }

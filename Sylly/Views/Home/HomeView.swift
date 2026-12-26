@@ -64,6 +64,12 @@ struct FilledHomeView: View {
     @State private var courseToDelete: Course?    // same, but only deleted after the alert
     @State private var showDeleteAlert = false
 
+    // Two class tiles next to each other
+    private let columns = [
+        GridItem(.flexible(), spacing: 10),
+        GridItem(.flexible(), spacing: 10)
+    ]
+
     // MARK: - Today's Study Session
     // The one to show in the Today card. nil = nothing left to study today, so no card.
     private var todaySession: StudySession? {
@@ -139,27 +145,32 @@ struct FilledHomeView: View {
                         .foregroundColor(.secondary)
                         .padding(.horizontal)
                     
-                    ForEach(sortedCourses) { course in
-                        NavigationLink(destination: CourseDetailView(course: course, navigationState: $navigationState)) {
-                            CourseCard(course: course)
-                        }
-                        .buttonStyle(PressableButtonStyle())
-                        // Hold a card to edit or delete it without opening the course
-                        .contextMenu {
-                            Button {
-                                courseToEdit = course
-                            } label: {
-                                Label("Edit Course", systemImage: "pencil")
+                    LazyVGrid(columns: columns, spacing: 10) {
+                        ForEach(sortedCourses) { course in
+                            NavigationLink(destination: CourseDetailView(course: course, navigationState: $navigationState)) {
+                                CourseCard(course: course)
                             }
-                            Button(role: .destructive) {
-                                courseToDelete = course
-                                showDeleteAlert = true
-                            } label: {
-                                Label("Delete Course", systemImage: "trash")
+                            .buttonStyle(PressableButtonStyle())
+                            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 18))
+                            // Hold a card to edit or delete it without opening the course
+                            .contextMenu {
+                                Button {
+                                    courseToEdit = course
+                                } label: {
+                                    Label("Edit Course", systemImage: "pencil")
+                                }
+                                Button(role: .destructive) {
+                                    courseToDelete = course
+                                    showDeleteAlert = true
+                                } label: {
+                                    Label("Delete Course", systemImage: "trash")
+                                }
+                                .tint(.red)   // without this the trash icon is blue
                             }
-                            .tint(.red)   // without this the trash icon is blue
                         }
                     }
+                    .padding(.horizontal)
+
                         // Jumps to the Scan tab
                         Button(action: {
                             UIImpactFeedbackGenerator(style: .medium).impactOccurred()

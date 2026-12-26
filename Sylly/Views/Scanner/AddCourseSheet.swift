@@ -14,6 +14,7 @@ struct AddCourseSheet: View {
     // MARK: - Properties
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Query private var courses: [Course]  // Only to see which colors are taken
 
     // Hands the new course back to the Scan screen
     let onAdded: (Course) -> Void
@@ -107,6 +108,10 @@ struct AddCourseSheet: View {
                     .disabled(nameIsEmpty)
                 }
             }
+        }
+        .onAppear {
+            // Start with a color no other course has yet
+            color = AppColors.nextCourseColor(for: courses)
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)

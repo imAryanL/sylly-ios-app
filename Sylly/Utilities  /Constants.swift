@@ -46,11 +46,38 @@ struct AppColors {
         case "blue": return Color("ICON_Blue")
         case "pink": return Color("ICON_Pink")
         case "purple": return Color("ICON_Purple")
-        case "yellow": return .yellow
+        case "yellow": return Color(red: 0xD0 / 255, green: 0x9A / 255, blue: 0x00 / 255)   // gold, white text is hard to read on real yellow
         case "black": return .black
         case "gray": return .gray
         default: return Color("BrandPrimary")
         }
+    }
+
+    // MARK: - Color for a New Course
+    // The order new courses get their color in
+    static let newCourseColors = ["brandprimary", "red", "green", "purple", "orange", "blue", "pink", "yellow", "gray", "black"]
+
+    // Picks the color used the least, so a new course doesn't match one you already have
+    static func nextCourseColor(for courses: [Course]) -> String {
+        var bestColor = "brandprimary"
+        var lowestCount = Int.max
+
+        for colorName in newCourseColors {
+            // Step 1: Count the courses that already have this color
+            var count = 0
+            for course in courses {
+                if course.color.lowercased() == colorName {
+                    count += 1
+                }
+            }
+
+            // Step 2: Keep it if it's used less than the best one so far
+            if count < lowestCount {
+                bestColor = colorName
+                lowestCount = count
+            }
+        }
+        return bestColor
     }
 }
 

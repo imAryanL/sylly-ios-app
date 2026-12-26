@@ -21,6 +21,7 @@ struct ReviewView: View {
     // MARK: - Environment
     @Environment(\.modelContext) private var modelContext  // Database access
     @Environment(\.dismiss) private var dismiss  // For closing sheets
+    @Query private var courses: [Course]  // Only to see which colors are taken
 
     // MARK: - State Properties: Course Information
     // These are editable by the user
@@ -270,6 +271,9 @@ struct ReviewView: View {
 
         // Auto-select an icon based on course name
         courseIcon = suggestIcon(for: courseName)
+
+        // Start with a color no other course has yet
+        courseColor = AppColors.nextCourseColor(for: courses)
     }
 
     // The old label read 'Add 1 Assignments' whenever one was left ticked.

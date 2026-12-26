@@ -113,7 +113,7 @@ func courseColor(_ name: String) -> Color {
     case "blue": return Color(red: 0x05 / 255, green: 0x42 / 255, blue: 0x93 / 255)
     case "pink": return Color(red: 0xFF / 255, green: 0xA3 / 255, blue: 0xDE / 255)
     case "purple": return Color(red: 0x66 / 255, green: 0x33 / 255, blue: 0x99 / 255)
-    case "yellow": return .yellow
+    case "yellow": return Color(red: 0xD0 / 255, green: 0x9A / 255, blue: 0x00 / 255)   // gold, same as the app
     case "black": return .black
     case "gray": return .gray
     default: return Color(red: 0x6C / 255, green: 0xB3 / 255, blue: 0xD6 / 255)   // BrandPrimary
