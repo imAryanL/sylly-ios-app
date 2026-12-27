@@ -200,7 +200,7 @@ struct ScannerView: View {
                 Text("Show me your syllabus")
                     .font(.title2)
                     .fontWeight(.bold)
-                Text("I'll find the due dates for you.")
+                Text("I'll take it from here.")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
             }

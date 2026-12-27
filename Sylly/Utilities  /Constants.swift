@@ -134,7 +134,7 @@ struct AppIcons {   // icons that will be used in this app for courses
         
     // Tab bar icons
     static let homeTab = "house.fill"
-    static let scanTab = "plus.circle.fill"
+    static let scanTab = "doc.viewfinder"
     static let calendarTab = "calendar"
     
     // Common UI icons
