@@ -144,7 +144,7 @@ struct PaywallView: View {
             .accessibilityHidden(true)      // each row says Free and Pro itself
 
             PaywallRow(icon: "doc.viewfinder", color: AppColors.color(from: "blue"), name: "Syllabus scans", free: .words("3"), pro: .words("No limit"))
-            PaywallRow(icon: AppIcons.study, color: AppColors.color(from: "yellow"), name: "Exam study plans", free: .no, pro: .yes)
+            PaywallRow(icon: AppIcons.study, color: AppColors.color(from: "yellow"), name: "Exam study plans", free: .words("1"), pro: .words("No limit"))
             PaywallRow(icon: "graduationcap.fill", color: AppColors.color(from: "purple"), name: "Canvas import", free: .no, pro: .yes)
             PaywallRow(icon: "square.grid.2x2.fill", color: AppColors.color(from: "green"), name: "Widgets", free: .no, pro: .yes)
             PaywallRow(icon: "calendar.badge.clock", color: AppColors.deepBlue, name: "Sunday Review", free: .no, pro: .yes)

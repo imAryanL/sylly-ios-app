@@ -22,7 +22,7 @@ struct CoursePDFView: View {
     // Normal US paper size
     private let pageWidth: CGFloat = 612
     private let pageHeight: CGFloat = 792
-    private let bottomHeight: CGFloat = 180
+    private let bottomHeight: CGFloat = 194
 
     // Only the biggest dates, so the page stays short and easy to read.
     // A class with no info has an empty middle, so it gets a few more.
@@ -232,7 +232,7 @@ struct CoursePDFView: View {
                 .font(.system(size: 21, weight: .bold))
                 .foregroundColor(ClassInfoColors.navy)
                 .frame(width: 290, alignment: .leading)
-                Text("I made this page from one syllabus. Scan your other classes and I'll do the same.")
+                Text("I made this page from one syllabus. Show me yours and I'll do the same. Your first study plan is free.")
                     .font(.system(size: 14))
                     .foregroundColor(ClassInfoColors.navy)
                     .frame(width: 270, alignment: .leading)
@@ -245,7 +245,7 @@ struct CoursePDFView: View {
                     .clipShape(Capsule())
                     .padding(.top, 4)
             }
-            .padding(.top, 22)
+            .padding(.top, 18)
 
             Spacer()
 
