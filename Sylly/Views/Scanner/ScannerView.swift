@@ -56,7 +56,7 @@ struct ScannerView: View {
         NavigationStack {
             Group {
                 if capturedPages.isEmpty {
-                    // No images yet — show the 3 import option cards
+                    // No images yet — show the ways to import
                     launchPadView
                 } else {
                     // Images captured — show preview with Rescan/Continue
@@ -160,158 +160,159 @@ struct ScannerView: View {
         }
     }
 
+    // MARK: - Launch Pad View
+    // Sylly on top, then the ways to bring in a syllabus. PDF is the big one.
+    private var launchPadView: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                // No gap, so Sylly sits on the card
+                VStack(spacing: 0) {
+                    syllyHeader
+                    pdfCard
+                }
+
+                HStack(spacing: 12) {
+                    // Hidden on Mac — no document camera there, and creating the
+                    // scanner without this check crashes the app.
+                    if VNDocumentCameraViewController.isSupported {
+                        smallCard(icon: "doc.viewfinder", title: "Use the camera", detail: "For a paper syllabus") {
+                            showDocumentScanner = true
+                        }
+                    }
+
+                    smallCard(icon: "photo.fill.on.rectangle.fill", title: "Choose photos", detail: "Screenshots work too") {
+                        showPhotoLibrary = true
+                    }
+                }
+
+                addCourseRow
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+        }
+    }
+
+    // MARK: - Sylly Header
+    // The words on the left, a big Sylly sitting on the PDF card on the right
+    private var syllyHeader: some View {
+        HStack(alignment: .bottom, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Show me your syllabus")
+                    .font(.title2)
+                    .fontWeight(.bold)
+                Text("I'll find the due dates for you.")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+            }
+            .padding(.bottom, 24)
+
+            Spacer(minLength: 0)
+
+            Image(decorative: "SyllyMagnify")
+                .resizable()
+                .scaledToFit()
+                .frame(height: 136)
+                .padding(.trailing, 12)
+                .offset(y: 5)   // the legs hang over the edge a little
+        }
+        .padding(.leading, 4)
+        .zIndex(1)   // in front of the card
+    }
+
+    // MARK: - PDF Card
+    private var pdfCard: some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            showFilePicker = true
+        } label: {
+            VStack(spacing: 2) {
+                Image(systemName: "doc.fill")
+                    .font(.system(size: 46))
+
+                Spacer(minLength: 12)
+
+                Text("Import a PDF")
+                    .font(.title2)
+                    .fontWeight(.bold)
+                Text("From the Files app")
+                    .font(.subheadline)
+            }
+            .foregroundColor(.white)
+            .padding(18)
+            .frame(maxWidth: .infinity, minHeight: 160, alignment: .center)
+            .background(AppColors.deepBlue)
+            .cornerRadius(20)
+        }
+        .buttonStyle(PressableButtonStyle())
+    }
+
+    // MARK: - Small Card
+    // Camera and photos, side by side under the PDF card
+    private func smallCard(icon: String, title: String, detail: String, action: @escaping () -> Void) -> some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            action()
+        } label: {
+            VStack(spacing: 2) {
+                Image(systemName: icon)
+                    .font(.system(size: 38))
+                    .frame(height: 46)   // same height, so both titles line up
+                    .foregroundColor(ClassInfoColors.pill)
+
+                Spacer(minLength: 12)
+
+                Text(title)
+                    .font(.callout)
+                    .fontWeight(.bold)
+                Text(detail)
+                    .font(.footnote)
+            }
+            .foregroundColor(ClassInfoColors.navy)
+            .multilineTextAlignment(.center)
+            .padding(15)
+            .frame(maxWidth: .infinity, minHeight: 130, alignment: .center)
+            .background(ClassInfoColors.card)
+            .cornerRadius(20)
+        }
+        .buttonStyle(PressableButtonStyle())
+    }
+
     // MARK: - Add Course Row
-    // For adding a course by hand. Lighter than the blue cards, since it isn't a scan.
+    // For adding a course by hand. Quieter than the cards, since it isn't a scan.
     private var addCourseRow: some View {
         Button {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             showAddCourse = true
         } label: {
             HStack(spacing: 12) {
-                Image(decorative: "SyllyUmbrella")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 50, height: 50)
-                    // White in dark mode too, so the navy umbrella shows
-                    .background(Color.white)
-                    .cornerRadius(10)
+                Image(systemName: "square.and.pencil")
+                    .font(.title3)
+                    .foregroundColor(ClassInfoColors.pill)
+                    .frame(width: 44, height: 44)
+                    .background(ClassInfoColors.card)
+                    .cornerRadius(12)
 
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 1) {
                     Text("Can't upload your syllabus?")
-                        .font(.headline)
+                        .font(.callout)
+                        .fontWeight(.semibold)
                         .foregroundColor(.primary)
                     Text("Add a course manually")
-                        .font(.subheadline)
+                        .font(.footnote)
                         .foregroundColor(.secondary)
                 }
 
-                Spacer()
+                Spacer(minLength: 0)
 
                 Image(systemName: AppIcons.chevronRight)
+                    .font(.footnote)
                     .foregroundColor(.gray)
             }
-            .padding(.vertical, 10)
-            .padding(.horizontal, 16)
-            .background(Color(UIColor.secondarySystemBackground))
-            .cornerRadius(14)
+            .padding(12)
+            .background(Color(.secondarySystemGroupedBackground))
+            .cornerRadius(18)
         }
         .buttonStyle(PressableButtonStyle())
-        .padding(.horizontal)
-        .padding(.vertical, 8)
-        .background(Color(UIColor.systemBackground))
-    }
-
-    // MARK: - Launch Pad View
-    // Three cards that let the user choose how to import their syllabus
-    private var launchPadView: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-
-                // Subtitle explaining what this screen does
-                Text("Scan your syllabus or import a file")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                    .padding(.horizontal)
-
-                // Card 1: Scan Document (opens the camera scanner)
-                // Hidden on Mac — no document camera there, and creating the
-                // scanner without this check crashes the app.
-                if VNDocumentCameraViewController.isSupported {
-                    scannerCard(
-                        icon: "doc.viewfinder",
-                        shade: -0.10,
-                        title: "Scan Document",
-                        description: "Use your camera to scan pages"
-                    ) {
-                        showDocumentScanner = true
-                    }
-                }
-
-                // Card 2: Photo Library (pick photos from your library)
-                scannerCard(
-                    icon: "photo.on.rectangle",
-                    shade: -0.05,
-                    title: "Photo Library",
-                    description: "Select photos from your library"
-                ) {
-                    showPhotoLibrary = true
-                }
-
-                // Card 3: Import PDF (pick a PDF from Files app)
-                scannerCard(
-                    icon: "doc.richtext",
-                    shade: 0,
-                    title: "Import PDF",
-                    description: "Import a PDF from Files"
-                ) {
-                    showFilePicker = true
-                }
-            }
-            .padding(.vertical)
-        }
-        .background(Color(UIColor.systemBackground))
-        // Pinned above the tab bar, so it shows on every iPhone size
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            addCourseRow
-        }
-    }
-
-    // MARK: - Scanner Card Helper
-    // Builds one vertical card — icon on top, title + description below
-    // Reusable helper — called 3 times with different values instead of copy-pasting
-    // shade darkens the brand colour. Only darker — white text needs the contrast.
-    private func scannerCard(
-        icon: String,
-        shade: Double,
-        title: String,
-        description: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button {
-            // Haptic feedback — medium impact vibration when pressed
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-            action()
-        } label: {
-            VStack(spacing: 14) {
-                Image(systemName: icon)
-                    .font(.system(size: 48))
-                    .foregroundColor(.white)
-                    .frame(width: 60, height: 60)
-
-                VStack(spacing: 4) {
-                    Text(title)
-                        .font(.headline)
-                        .fontWeight(.bold)
-                        .foregroundColor(.white)
-                    Text(description)
-                        .font(.subheadline)
-                        .foregroundColor(.white.opacity(0.85))
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
-            .padding(.horizontal, 16)
-            // Gradient sits under the content so it doesn't wash out the text.
-            .background(
-                ZStack {
-                    AppColors.primary.brightness(shade)
-                    // The dark bottom is what reads as curved, not just lit.
-                    LinearGradient(
-                        stops: [
-                            .init(color: Color.white.opacity(0.32), location: 0.0),
-                            .init(color: Color.clear, location: 0.55),
-                            .init(color: Color.black.opacity(0.12), location: 1.0)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                }
-            )
-            .cornerRadius(14)
-        }
-        // Custom style handles the scale + opacity press animation
-        .buttonStyle(PressableButtonStyle())
-        .padding(.horizontal)
     }
 
     // "1 of 3" while reviewing pages, the screen name otherwise.

@@ -10,6 +10,9 @@ struct AppColors {
     // Primary brand color (from Assets)
     static let primary = Color("BrandPrimary")
 
+    // Darker blue for big cards, so white text is easy to read. Same in dark mode
+    static let deepBlue = Color(red: 0x2A / 255, green: 0x71 / 255, blue: 0x99 / 255)
+
     // Background colors
     static let background = Color(.systemGroupedBackground)
 
