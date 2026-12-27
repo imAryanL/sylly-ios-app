@@ -1,0 +1,161 @@
+//
+//  ProStore.swift
+//  Sylly
+//
+//  Knows if this student has Pro, and holds the two plans they can buy.
+//
+
+import Foundation
+import StoreKit
+
+@MainActor
+@Observable     // Screens update by themselves when something in here changes
+final class ProStore {
+
+    // MARK: - Product IDs
+    // Must match App Store Connect exactly, or Apple won't find the plans
+    static let yearlyID = "com.aryan.Sylly.pro.yearly"
+    static let lifetimeID = "com.aryan.Sylly.pro.lifetime"
+
+    // MARK: - What It Remembers
+    // Everyone starts as free until Apple says they own a plan
+    var isPro = false
+
+    // Empty until the App Store sends them. A Product has the name and the price.
+    var yearly: Product?
+    var lifetime: Product?
+
+    // True while a purchase is going through, so a double tap can't start a second one
+    var isBusy = false
+
+    // What the paywall says when something goes wrong
+    var errorMessage: String?
+
+    // MARK: - Load the Plans
+    // Asks Apple for both plans. No internet = they stay empty, and we can try again later.
+    func loadPlans() async {
+        do {
+            let plans = try await Product.products(for: [ProStore.yearlyID, ProStore.lifetimeID])
+
+            // They can come back in any order, so check each one's ID
+            for plan in plans {
+                if plan.id == ProStore.yearlyID {
+                    yearly = plan
+                }
+                if plan.id == ProStore.lifetimeID {
+                    lifetime = plan
+                }
+            }
+            print("Plans: yearly \(yearly?.displayPrice ?? "none"), lifetime \(lifetime?.displayPrice ?? "none")")
+        } catch {
+            print("Couldn't load the plans: \(error)")
+        }
+    }
+
+    // MARK: - Check Pro
+    // Looks at what this person owns right now. A refund or an ended year isn't on Apple's list.
+    func checkPro() async {
+        var ownsPlan = false
+
+        for await purchase in Transaction.currentEntitlements {
+            // Verified = Apple signed it, so it isn't a fake
+            if case .verified(let transaction) = purchase {
+                if transaction.productID == ProStore.yearlyID {
+                    ownsPlan = true
+                }
+                if transaction.productID == ProStore.lifetimeID {
+                    ownsPlan = true
+                }
+            }
+        }
+
+        isPro = ownsPlan
+    }
+
+    // MARK: - Buy
+    // Opens Apple's buy sheet. Sends back true only if they bought it, so the paywall can say thanks.
+    func buy(_ plan: Product) async -> Bool {
+        if isBusy {
+            return false
+        }
+        isBusy = true
+        errorMessage = nil
+
+        var bought = false
+        do {
+            let result = try await plan.purchase()
+
+            switch result {
+            case .success(let purchase):
+                if case .verified(let transaction) = purchase {
+                    isPro = true
+                    bought = true
+                    // Tells Apple we gave them Pro, or it keeps sending us this purchase
+                    await transaction.finish()
+                } else {
+                    errorMessage = "Apple couldn't confirm this purchase. Try Restore purchases."
+                }
+            case .pending:
+                // Ask to Buy: a parent has to approve it first
+                errorMessage = "Waiting for approval. Pro turns on as soon as it's approved."
+            case .userCancelled:
+                break       // They changed their mind, so say nothing
+            @unknown default:
+                break       // Swift wants this in case Apple adds a new ending
+            }
+        } catch {
+            print("Couldn't buy: \(error)")
+            errorMessage = "The purchase didn't go through. If you were charged, tap Restore purchases."
+        }
+
+        isBusy = false
+        return bought
+    }
+
+    // MARK: - Restore
+    // Brings Pro back, like on a new phone. Sends back true only if we found a plan.
+    func restore() async -> Bool {
+        if isBusy {
+            return false
+        }
+        isBusy = true
+        errorMessage = nil
+
+        var found = false
+        do {
+            // Gets their purchases from the App Store again. It can ask them to sign in.
+            try await AppStore.sync()
+            await checkPro()
+
+            if isPro {
+                found = true
+            } else {
+                errorMessage = "No Sylly Pro purchase found on this Apple Account."
+            }
+        } catch StoreKitError.userCancelled {
+            // They closed the sign in, so say nothing
+        } catch {
+            print("Couldn't restore: \(error)")
+            errorMessage = "Couldn't reach the App Store. Try again in a moment."
+        }
+
+        isBusy = false
+        return found
+    }
+
+    // MARK: - Listen for Updates
+    // Runs the whole time the app is open. Catches a parent's approval, renewals and refunds.
+    func listenForUpdates() async {
+        for await update in Transaction.updates {
+            if case .verified(let transaction) = update {
+                await checkPro()
+                await transaction.finish()
+
+                // The paywall may still say "Waiting for approval"
+                if isPro {
+                    errorMessage = nil
+                }
+            }
+        }
+    }
+}

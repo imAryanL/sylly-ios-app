@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="22505" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" launchScreen="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="VCL-01-lnc">
+    <dependencies>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="22504"/>
+        <capability name="Named colors" minToolsVersion="9.0"/>
+        <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+    </dependencies>
+    <scenes>
+        <scene sceneID="SCN-01-lnc">
+            <objects>
+                <viewController id="VCL-01-lnc" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="VIW-01-lnc">
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="SyllyMain" translatesAutoresizingMaskIntoConstraints="NO" id="IMG-01-lnc">
+                                <rect key="frame" x="-18.5" y="597" width="430" height="430"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="430" id="CON-01-wid"/>
+                                    <constraint firstAttribute="height" constant="430" id="CON-02-hei"/>
+                                </constraints>
+                            </imageView>
+                        </subviews>
+                        <color key="backgroundColor" name="ClassInfoCard"/>
+                        <constraints>
+                            <constraint firstItem="IMG-01-lnc" firstAttribute="centerX" secondItem="VIW-01-lnc" secondAttribute="centerX" id="CON-03-cnx"/>
+                            <constraint firstItem="IMG-01-lnc" firstAttribute="centerY" secondItem="VIW-01-lnc" secondAttribute="bottom" constant="-40" id="CON-04-cny"/>
+                        </constraints>
+                    </view>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="FRS-01-lnc" userLabel="First Responder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="0.0" y="0.0"/>
+        </scene>
+    </scenes>
+    <resources>
+        <image name="SyllyMain" width="1024" height="1024"/>
+        <namedColor name="ClassInfoCard">
+            <color red="0.82745098039215681" green="0.9137254901960784" blue="0.96078431372549022" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+    </resources>
+</document>

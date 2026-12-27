@@ -32,6 +32,8 @@ struct SettingsView: View {
     @State private var showAboutSheet = false
     @State private var showCanvasSheet = false
     @State private var showDisconnectAlert = false
+    @State private var showPaywall = false
+    @State private var showScanPaywall = false
 
     // Same saved link ContentView refreshes from
     @AppStorage("canvasFeedLink") private var canvasFeedLink = ""
@@ -215,6 +217,19 @@ struct SettingsView: View {
                 }
             }
 
+            // MARK: - TESTING Section
+            // Temporary, until the locks open the paywall. DEBUG = never in the App Store version.
+            #if DEBUG
+            Section(header: Text("TESTING")) {
+                Button("Open the paywall") {
+                    showPaywall = true
+                }
+                Button("Open it like the 4th scan") {
+                    showScanPaywall = true
+                }
+            }
+            #endif
+
             // MARK: - DELETE Section
             // Destructive actions (delete all data)
             Section {
@@ -257,6 +272,12 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showCanvasSheet) {
             CanvasConnectView()
+        }
+        .fullScreenCover(isPresented: $showPaywall) {
+            PaywallView()
+        }
+        .fullScreenCover(isPresented: $showScanPaywall) {
+            PaywallView(onAddByHand: {})
         }
         // Imported assignments stay, so a reconnect later links them instead of copying
         .alert("Disconnect Canvas?", isPresented: $showDisconnectAlert) {

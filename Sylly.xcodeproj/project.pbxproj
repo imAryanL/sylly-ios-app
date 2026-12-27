@@ -59,6 +59,10 @@
 		92F9A13B3045073B0008CD2C /* MonthGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92F9A13A3045073B0008CD2C /* MonthGridView.swift */; };
 		92F9A13D304548FA0008CD2C /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92F9A13C304548FA0008CD2C /* NotificationService.swift */; };
 		92FA7A142F4D2F3000A4B2E6 /* SplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92FA7A132F4D2F3000A4B2E6 /* SplashView.swift */; };
+		92B1A0012FB0000000AA0001 /* ProStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B1A0022FB0000000AA0002 /* ProStore.swift */; };
+		92B1A0212FB0000000AA0021 /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B1A0222FB0000000AA0022 /* PaywallView.swift */; };
+		92B1A0232FB0000000AA0023 /* ProThanksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B1A0242FB0000000AA0024 /* ProThanksView.swift */; };
+		92B1A0312FB0000000AA0031 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 92B1A0322FB0000000AA0032 /* LaunchScreen.storyboard */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -144,6 +148,11 @@
 		92F9A13A3045073B0008CD2C /* MonthGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthGridView.swift; sourceTree = "<group>"; };
 		92F9A13C304548FA0008CD2C /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		92FA7A132F4D2F3000A4B2E6 /* SplashView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplashView.swift; sourceTree = "<group>"; };
+		92B1A0022FB0000000AA0002 /* ProStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProStore.swift; sourceTree = "<group>"; };
+		92B1A0042FB0000000AA0004 /* SyllyStore.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = SyllyStore.storekit; sourceTree = "<group>"; };
+		92B1A0222FB0000000AA0022 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallView.swift; sourceTree = "<group>"; };
+		92B1A0242FB0000000AA0024 /* ProThanksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProThanksView.swift; sourceTree = "<group>"; };
+		92B1A0322FB0000000AA0032 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -192,6 +201,7 @@
 			children = (
 				929B183C30CCCFE100D42746 /* SyllyWidgetExtension.entitlements */,
 				92F563002F3FD87D00EC8539 /* Secrets.xcconfig */,
+				92B1A0042FB0000000AA0004 /* SyllyStore.storekit */,
 				92131AAD2F25F08C00276418 /* Sylly */,
 				929B182C30CCCE4900D42746 /* SyllyWidget */,
 				929B182730CCCE4900D42746 /* Frameworks */,
@@ -247,6 +257,7 @@
 		92131AB42F25F16800276418 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				92B1A0252FB0000000AA0025 /* Paywall */,
 				924B9ED82F26F8BB001C7C66 /* Settings */,
 				924B9ED72F26F8B2001C7C66 /* Schedule */,
 				924B9ED62F26F8A8001C7C66 /* CourseDetail */,
@@ -262,6 +273,7 @@
 			children = (
 				92F9A13C304548FA0008CD2C /* NotificationService.swift */,
 				92BEED672F491F9900866AE0 /* CalendarService.swift */,
+				92B1A0022FB0000000AA0002 /* ProStore.swift */,
 				92E1A0062F90000000AA0006 /* StudyPlanner.swift */,
 				92232DF12F307E5D00566758 /* ScannerService.swift */,
 				92DF49ED2F31998E00AC2350 /* ClaudeService.swift */,
@@ -282,6 +294,7 @@
 		92131AB82F25F76A00276418 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				92B1A0322FB0000000AA0032 /* LaunchScreen.storyboard */,
 				92131AAA2F25F08C00276418 /* Assets.xcassets */,
 			);
 			path = Resources;
@@ -370,6 +383,15 @@
 				929B182A30CCCE4900D42746 /* SwiftUI.framework */,
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		92B1A0252FB0000000AA0025 /* Paywall */ = {
+			isa = PBXGroup;
+			children = (
+				92B1A0222FB0000000AA0022 /* PaywallView.swift */,
+				92B1A0242FB0000000AA0024 /* ProThanksView.swift */,
+			);
+			path = Paywall;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -461,6 +483,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				92B1A0312FB0000000AA0031 /* LaunchScreen.storyboard in Resources */,
 				92131AAE2F25F08C00276418 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -498,6 +521,9 @@
 				92A1DB332F28373F0009D82F /* EmptyHomeView.swift in Sources */,
 				92958C892F4AD1F000C12F6D /* AddAssignmentSheet.swift in Sources */,
 				92BEED682F491F9900866AE0 /* CalendarService.swift in Sources */,
+				92B1A0212FB0000000AA0021 /* PaywallView.swift in Sources */,
+				92B1A0232FB0000000AA0023 /* ProThanksView.swift in Sources */,
+				92B1A0012FB0000000AA0001 /* ProStore.swift in Sources */,
 				92E1A0052F90000000AA0005 /* StudyPlanner.swift in Sources */,
 				92DB6FF82F2DA12C008C8FDE /* ScannerView.swift in Sources */,
 				92DF49EE2F31998E00AC2350 /* ClaudeService.swift in Sources */,
@@ -692,7 +718,6 @@
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Sylly uses your photos so you can pick pictures of your syllabus or study guides.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 17;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -738,7 +763,6 @@
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Sylly uses your photos so you can pick pictures of your syllabus or study guides.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 17;
 				LD_RUNPATH_SEARCH_PATHS = (
