@@ -10,28 +10,8 @@ struct AppColors {
     // Primary brand color (from Assets)
     static let primary = Color("BrandPrimary")
 
-    // Urgency colors
-    static let urgent = Color.red              // Due in 1-2 days
-    static let warning = Color.orange          // Due in 3-7 days
-    static let neutral = Color.gray            // Due in 1+ weeks
-
-    // Course colors (for icon backgrounds)
-    static let courseColors: [Color] = [
-        Color("BrandPrimary"),
-        .red,
-        .green,
-        .orange,
-        .blue,
-        .pink,
-        .purple,
-        .black,
-        .gray,
-        .yellow,
-    ]
-
     // Background colors
     static let background = Color(.systemGroupedBackground)
-    static let cardBackground = Color(.systemBackground)
 
     // MARK: - Color from String
     // Converts a color name string (stored in the database) to an actual SwiftUI Color.
@@ -51,6 +31,15 @@ struct AppColors {
         case "gray": return .gray
         default: return Color("BrandPrimary")
         }
+    }
+
+    // MARK: - Tile Color
+    // Same colors, but a black tile would disappear on the black background in dark mode
+    static func tileColor(from name: String, isDark: Bool) -> Color {
+        if name.lowercased() == "black" && isDark {
+            return Color(.systemGray5)
+        }
+        return color(from: name)
     }
 
     // MARK: - Color for a New Course
@@ -152,12 +141,11 @@ struct AppIcons {   // icons that will be used in this app for courses
     static let checkmark = "checkmark.circle.fill"
     static let circle = "circle"
     static let trash = "trash"
-    static let edit = "pencil"
     static let camera = "camera.fill"
     static let photo = "photo"
-    static let flash = "bolt.fill"
     static let close = "xmark"
     static let sparkles = "sparkles"
+    static let study = "highlighter"   // study plans, sessions and reminders
 }
 
 // MARK: - App Config
@@ -168,20 +156,4 @@ struct AppConfig {
     // Read from the bundle so the footer follows the version I set in Xcode.
     // It was hardcoded to 1.0.0 and stayed wrong through four releases.
     static let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
-}
-
-// MARK: - Assignment Types
-// Enum: A type that defines a fixed list of related options (no other values allowed)
-// This prevents typos and bugs by restricting assignment types to these 4 values only
-//
-// Protocols:
-// • String: Each case has an associated String value (exam = "Exam", etc.)
-// • Codable: Can convert to/from JSON for saving/loading from database
-// • CaseIterable: Can loop through all cases with .allCases
-enum AssignmentType: String, Codable, CaseIterable {
-    // Internal name (used in code) = Display name (shown to users/saved to database)
-    case exam = "Exam"
-    case quiz = "Quiz"
-    case homework = "HW"
-    case project = "Project"
 }

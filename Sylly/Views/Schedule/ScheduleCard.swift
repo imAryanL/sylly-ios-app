@@ -2,6 +2,8 @@
 //  ScheduleCard.swift
 //  Sylly
 //
+//  One thing due on Calendar, a slim row in the class's color. Tapping it opens the class.
+//
 
 import SwiftUI
 
@@ -9,12 +11,15 @@ struct ScheduleCard: View {
     let assignment: Assignment
     @Binding var navigationState: NavigationState
 
+    @Environment(\.colorScheme) private var colorScheme
+
     // MARK: - Body
     var body: some View {
         if let course = assignment.course {
             NavigationLink(destination: CourseDetailView(course: course, navigationState: $navigationState)) {
                 cardContent
             }
+            .buttonStyle(PressableButtonStyle())
         } else {
             cardContent
         }
@@ -23,100 +28,55 @@ struct ScheduleCard: View {
     // MARK: - Card Content
     private var cardContent: some View {
         HStack(spacing: 12) {
+            Image(systemName: assignment.course?.icon ?? "doc.text.fill")
+                .font(.title3)
+                .frame(width: 30)
 
-            // Course icon in colored box
-            if let course = assignment.course {
-                Image(systemName: course.icon)
-                    .font(.title2)
-                    .foregroundColor(.white)
-                    .frame(width: 50, height: 50)
-                    .background(AppColors.color(from: course.color))
-                    .cornerRadius(10)
-            }
-
-            // Assignment info
-            VStack(alignment: .leading, spacing: 4) {
-
-                // Assignment title
+            VStack(alignment: .leading, spacing: 1) {
                 Text(assignment.title)
-                    .font(.headline)
-                    .foregroundColor(.primary)
-                    .multilineTextAlignment(.leading)
-
-                // Course name
-                if let course = assignment.course {
-                    Text(course.name)
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                }
-
-                // Due date & time
-                Text(dueLabel(for: assignment))
-                    .font(.caption)
+                    .font(.callout)
                     .fontWeight(.bold)
-                    .foregroundColor(urgencyColor(for: assignment))
-                    .multilineTextAlignment(.leading)
+                    .lineLimit(2)
+
+                Text(classAndTime)
+                    .font(.footnote)
+                    .lineLimit(2)
             }
+            .multilineTextAlignment(.leading)
 
-            Spacer()
+            Spacer(minLength: 0)
 
-            // Chevron arrow
-            Image(systemName: AppIcons.chevronRight)
-                .foregroundColor(.gray)
+            if assignment.isExam {
+                Text("Exam")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 4)
+                    .background(Color.white.opacity(0.25))
+                    .clipShape(Capsule())
+                    .fixedSize()
+            }
         }
-        .padding()
-        .background(Color(UIColor.secondarySystemGroupedBackground))
-        .cornerRadius(12)
-        .shadow(color: .black.opacity(0.05), radius: 5)
-        .padding(.horizontal)
+        .foregroundColor(.white)
+        .padding(.horizontal, 13)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppColors.tileColor(from: assignment.course?.color ?? "brandprimary", isDark: colorScheme == .dark))
+        .cornerRadius(18)
     }
 
-    // MARK: - Helper: Get Due Date Label
-    // Returns "Due Today", "Due Tomorrow", or "Due Feb 18" etc.
-    private func getDueDateLabel(from date: Date) -> String {
-        if Calendar.current.isDateInToday(date) {
-            return "Due Today"
-        } else if Calendar.current.isDateInTomorrow(date) {
-            return "Due Tomorrow"
-        } else {
-            let formatter = DateFormatter()
-            formatter.dateFormat = "MMM d" // "Feb 18"
-            return "Due \(formatter.string(from: date))"
+    // MARK: - Helper: Class and Time
+    // "Biology", or "Biology, 9:30 AM" if it has a time
+    private var classAndTime: String {
+        var parts: [String] = []
+
+        if let course = assignment.course {
+            parts.append(course.name)
         }
-    }
-
-    // MARK: - Helper: Urgency Color
-    // Red for ≤2 days, yellow/orange for ≤7 days, gray/blue for further out
-    private func urgencyColor(for assignment: Assignment) -> Color {
-        let calendar = Calendar.current
-        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: Date()), to: calendar.startOfDay(for: assignment.dueDate)).day ?? 0
-
-        if days <= 2 {
-            return AppColors.urgent
-        } else if days <= 7 {
-            return AppColors.warning
-        } else {
-            return AppColors.neutral
+        if assignment.hasTime {
+            parts.append(assignment.dueDate.formatted(date: .omitted, time: .shortened))
         }
-    }
-
-    // MARK: - Helper: Due Date Line
-    // Without the hasTime check every scanned assignment read "at 12:00 AM".
-    private func dueLabel(for assignment: Assignment) -> String {
-        let dayLabel = getDueDateLabel(from: assignment.dueDate)
-
-        if !assignment.hasTime {
-            return dayLabel
-        }
-
-        return "\(dayLabel) at \(getTimeString(from: assignment.dueDate))"
-    }
-
-    // MARK: - Helper: Get Time String
-    private func getTimeString(from date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "h:mm a"  // "2:00 PM" // Tells Swift: "Give me '2:00 PM' format"
-        return formatter.string(from: date)
+        return parts.joined(separator: ", ")
     }
 }
 
@@ -129,7 +89,7 @@ struct ScheduleCard: View {
         icon: "brain.head.profile",
         color: "brandprimary"
     )
-    
+
     // Create fake assignment
     let assignment = Assignment(
         title: "Midterm Exam",
@@ -137,7 +97,7 @@ struct ScheduleCard: View {
         type: "exam"
     )
     assignment.course = course
-    
+
     return ScheduleCard(assignment: assignment, navigationState: .constant(.home))
         .padding()
 }

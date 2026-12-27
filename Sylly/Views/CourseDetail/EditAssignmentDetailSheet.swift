@@ -93,7 +93,7 @@ struct EditAssignmentDetailSheet: View {
                     Section {
                         Button(action: openStudyPlan) {
                             HStack {
-                                SettingsIcon(icon: "book.fill", color: AppColors.primary)
+                                SettingsIcon(icon: AppIcons.study, color: AppColors.primary)
                                 Text("Study plan")
                                     .foregroundColor(.primary)
                                 Spacer()

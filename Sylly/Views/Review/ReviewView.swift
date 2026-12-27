@@ -42,7 +42,6 @@ struct ReviewView: View {
         ClassInfo(syllabus: parsedSyllabus)
     }
     @State private var selectedAssignmentIndex: AssignmentIndex? = nil
-    @State private var showSuccess = false
 
     // MARK: - State Properties: Error Handling
     // Tracks assignments that failed to save due to bad dates

@@ -41,6 +41,38 @@ class Assignment {
         return parts.hour != 0 || parts.minute != 0
     }
 
+    // Whole days from today to the due date, below zero when it's overdue.
+    // Always use startOfDay() here. Without it, today at 5 PM to Friday at midnight
+    // counts as 1 day instead of 2.
+    var daysLeft: Int {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let dueDay = calendar.startOfDay(for: dueDate)
+        return calendar.dateComponents([.day], from: today, to: dueDay).day ?? 0
+    }
+
+    var isExam: Bool {
+        type.lowercased() == "exam"
+    }
+
+    // The label on the color tiles, like "in 2 days"
+    var dueText: String {
+        if daysLeft == 0 {
+            return "Due today"
+        } else if daysLeft == 1 {
+            return "in 1 day"
+        } else if daysLeft > 1 && daysLeft < 7 {
+            return "in \(daysLeft) days"
+        } else if daysLeft >= 7 && daysLeft < 14 {
+            return "in 1 week"
+        } else if daysLeft >= 14 && daysLeft < 105 {   // up to about 15 weeks
+            return "in \(daysLeft / 7) weeks"
+        } else {
+            // Far away or overdue, so just the date
+            return dueDate.formatted(.dateTime.month(.abbreviated).day())
+        }
+    }
+
     init(
         title: String,
         dueDate: Date,

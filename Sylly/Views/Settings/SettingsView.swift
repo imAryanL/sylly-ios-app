@@ -128,7 +128,7 @@ struct SettingsView: View {
 
                 Toggle(isOn: $studyRemindersOn) {
                     HStack {
-                        SettingsIcon(icon: "book.fill", color: AppColors.primary)
+                        SettingsIcon(icon: AppIcons.study, color: AppColors.primary)
                         Text("Study reminders")
                         ProBadge()
                     }

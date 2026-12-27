@@ -2,7 +2,7 @@
 //  MonthGrid.swift
 //  Sylly
 //
-//  Date math for the month calendar. No UI in this file.
+//  Date math and sorting for the calendar. No UI in this file.
 //
 
 import Foundation
@@ -53,4 +53,32 @@ func monthGridCells(for date: Date) -> [Date?] {
     }
 
     return cells
+}
+
+// The same list with the exams moved to the front.
+func examsFirst(_ assignments: [Assignment]) -> [Assignment] {
+    var exams: [Assignment] = []
+    var others: [Assignment] = []
+
+    for assignment in assignments {
+        if assignment.isExam {
+            exams.append(assignment)
+        } else {
+            others.append(assignment)
+        }
+    }
+    return exams + others
+}
+
+// Everything unfinished from that day on, soonest first.
+func unfinishedWork(in assignments: [Assignment], from day: Date) -> [Assignment] {
+    let startDay = Calendar.current.startOfDay(for: day)
+    var work: [Assignment] = []
+
+    for assignment in assignments {
+        if !assignment.isCompleted && assignment.dueDate >= startDay {
+            work.append(assignment)
+        }
+    }
+    return work.sorted { $0.dueDate < $1.dueDate }
 }

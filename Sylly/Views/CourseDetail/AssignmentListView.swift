@@ -41,10 +41,8 @@ struct AssignmentListView: View {
     // The soonest exam after today. On exam day there are no days left to plan.
     private var nextExam: Assignment? {
         for assignment in upcomingAssignments {
-            // The scan saves "exam", adding by hand saves "Exam"
-            let isExam = assignment.type.lowercased() == "exam"
             let isToday = Calendar.current.isDateInToday(assignment.dueDate)
-            if isExam && !isToday {
+            if assignment.isExam && !isToday {
                 return assignment
             }
         }

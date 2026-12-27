@@ -2,48 +2,39 @@
 //  EmptyScheduleView.swift
 //  Sylly
 //
+//  Shows on Calendar when nothing is due from the picked day on.
+//
 
 import SwiftUI
 
 struct EmptyScheduleView: View {
-    // The month grid already fills the screen, so the mascot has no room and nothing to add.
+    // Off when Sylly's message is already on the screen
     var showMascot: Bool = true
-
-    // Sits under the calendar when the month is open, instead of floating mid-screen.
-    private var topPadding: CGFloat {
-        if showMascot {
-            return 0
-        }
-        return 8
-    }
 
     // MARK: - Body
     var body: some View {
         VStack(spacing: 16) {
             if showMascot {
-                Spacer()
-
                 Image("SyllyRelaxed")
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 200, height: 200)
+                    .frame(width: 140, height: 140)   // small enough to fit under the calendar
             }
 
-            Text("No assignments due")
+            Text("Nothing coming up")
                 .font(.title2)
                 .fontWeight(.semibold)
 
-            // Never claim they are caught up — another day can still be stacked.
-            Text("Pick another day to see what's coming.")
+            // Never claim they are caught up, something can still be overdue
+            Text("When something is due, you'll see it here.")
                 .font(.subheadline)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 40)
-
-            Spacer()
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, topPadding)
+        .padding(.top, showMascot ? 24 : 8)
+        .padding(.bottom, 24)
     }
 }
 
@@ -52,6 +43,6 @@ struct EmptyScheduleView: View {
     EmptyScheduleView()
 }
 
-#Preview("Month open") {
+#Preview("Without Sylly") {
     EmptyScheduleView(showMascot: false)
 }

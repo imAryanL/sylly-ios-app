@@ -2,7 +2,8 @@
 //  MonthGridView.swift
 //  Sylly
 //
-//  Draws one month as a 7-column calendar. Tapping a day sets selectedDate.
+//  One full month of squares, in the color of the class that has work due.
+//  Tapping a day sets selectedDate.
 //
 
 import SwiftUI
@@ -12,87 +13,62 @@ struct MonthGridView: View {
     // can browse ahead without changing the day they picked.
     @Binding var displayedMonth: Date
 
-    // The day the user has picked. Same binding WeekStripView uses.
+    // The day the user has picked
     @Binding var selectedDate: Date
 
-    // Everything due, so the grid can work out which days get dots
+    // Everything due, so the grid can work out which days get a color
     let assignments: [Assignment]
 
     // Seven equal-width columns, one per weekday
-    private let columns = Array(repeating: GridItem(.flexible()), count: 7)
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 5), count: 7)
 
     private let weekdayNames = ["S", "M", "T", "W", "T", "F", "S"]
 
+    @Environment(\.colorScheme) private var colorScheme
+
+    // MARK: - Body
     var body: some View {
-        VStack(spacing: 8) {
-            // Month name with arrows to step back and forward
-            HStack {
-                Button {
-                    changeMonth(by: -1)
-                } label: {
-                    Image(systemName: "chevron.left")
-                }
-
-                Spacer()
-
+        VStack(spacing: 6) {
+            // Month name, with arrows to step back and forward
+            HStack(spacing: 0) {
                 Text(displayedMonth.formatted(.dateTime.month(.wide).year()))
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
+                    .font(.headline)
 
                 Spacer()
 
-                Button {
-                    changeMonth(by: 1)
-                } label: {
-                    Image(systemName: "chevron.right")
-                }
+                arrow(AppIcons.chevronLeft, label: "Previous month", months: -1)
+                arrow(AppIcons.chevronRight, label: "Next month", months: 1)
             }
-            .foregroundColor(AppColors.primary)
-            .padding(.horizontal, 8)
+            .padding(.leading, 3)
 
             // Weekday header
             HStack(spacing: 0) {
                 ForEach(weekdayNames.indices, id: \.self) { index in
                     Text(weekdayNames[index])
                         .font(.caption2)
+                        .fontWeight(.semibold)
                         .foregroundColor(.secondary)
                         .frame(maxWidth: .infinity)
                 }
             }
 
             // The days themselves
-            LazyVGrid(columns: columns, spacing: 8) {
+            LazyVGrid(columns: columns, spacing: 5) {
                 // Index-based because the blanks are nil and would collide as IDs
                 ForEach(monthCells.indices, id: \.self) { index in
                     if let day = monthCells[index] {
                         Button {
                             selectedDate = day
                         } label: {
-                            VStack(spacing: 3) {
-                                Text("\(Calendar.current.component(.day, from: day))")
-                                    .font(.body)
-                                    .foregroundColor(isSelected(day) ? .white : .primary)
-                                    .frame(maxWidth: .infinity, minHeight: 36)
-                                    .background(
-                                        Circle()
-                                            .fill(isSelected(day) ? AppColors.primary : Color.clear)
-                                    )
-
-                                dotRow(for: day)
-                            }
+                            daySquare(for: day)
                         }
+                        .buttonStyle(.plain)
                     } else {
-                        // Blank cell. Matches a real cell's height so rows stay level.
-                        VStack(spacing: 3) {
-                            Text("")
-                                .frame(maxWidth: .infinity, minHeight: 36)
-                            Color.clear.frame(height: 5)
-                        }
+                        Color.clear   // blank before the 1st
                     }
                 }
             }
         }
-        .padding(.horizontal)
     }
 
     // Worked out once instead of on every row
@@ -100,58 +76,100 @@ struct MonthGridView: View {
         monthGridCells(for: displayedMonth)
     }
 
-    // Step the grid forward or back a month
-    private func changeMonth(by amount: Int) {
-        if let newMonth = Calendar.current.date(byAdding: .month, value: amount, to: displayedMonth) {
-            displayedMonth = newMonth
+    // MARK: - Arrow
+    private func arrow(_ icon: String, label: String, months: Int) -> some View {
+        Button {
+            if let newMonth = Calendar.current.date(byAdding: .month, value: months, to: displayedMonth) {
+                displayedMonth = newMonth
+            }
+        } label: {
+            Image(systemName: icon)
+                .fontWeight(.semibold)
+                .foregroundColor(AppColors.primary)
+                .frame(width: 44, height: 36)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
-    // The dots under one day. Always 5pt tall, even with no dots, so days
-    // with work don't sit lower than days without and skew the row.
-    private func dotRow(for day: Date) -> some View {
-        let colors = dotColors(for: day)
+    // MARK: - Day Square
+    // The day's number, then "Exam" on an exam day or the class icon on a homework day.
+    // More due that day shows as "Exam +", or "+1" next to the icon.
+    private func daySquare(for day: Date) -> some View {
+        let due = itemsDue(on: day)
 
-        return HStack(spacing: 3) {
-            ForEach(colors.indices, id: \.self) { index in
-                Circle()
-                    .fill(colors[index])
-                    .frame(width: 5, height: 5)
+        return VStack(spacing: 1) {
+            Text(day.formatted(.dateTime.day()))
+                .font(.subheadline)
+                .fontWeight(.semibold)
+
+            if let first = due.first {
+                HStack(spacing: 2) {
+                    if first.isExam {
+                        Text(due.count > 1 ? "Exam +" : "Exam")
+                            .font(.system(size: 10, weight: .bold))
+                    } else {
+                        Image(systemName: first.course?.icon ?? "doc.text.fill")
+                            .font(.system(size: 12))
+                        if due.count > 1 {
+                            Text("+\(due.count - 1)")
+                                .font(.system(size: 11, weight: .bold))
+                        }
+                    }
+                }
+                .frame(height: 14)
             }
         }
-        .frame(height: 5)
+        .foregroundColor(Calendar.current.isDateInToday(day) ? ClassInfoColors.pill : .primary)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .background(squareColor(for: due.first))
+        .background(Color(.secondarySystemGroupedBackground))
+        .cornerRadius(12)
+        .opacity(isPast(day) ? 0.45 : 1)
+        .overlay {
+            if isSelected(day) {
+                // The thin gap keeps it visible on a class with the same blue
+                RoundedRectangle(cornerRadius: 15)
+                    .stroke(AppColors.primary, lineWidth: 2.5)
+                    .padding(-3)
+            }
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(day.formatted(.dateTime.weekday(.wide).month(.wide).day())), \(due.count) due")
+        .accessibilityAddTraits(isSelected(day) ? [.isButton, .isSelected] : .isButton)
     }
 
+    // MARK: - Square Color
+    // A soft version of the class color, nothing on a free day
+    private func squareColor(for first: Assignment?) -> Color {
+        guard let first = first else {
+            return .clear
+        }
+        let color = AppColors.tileColor(from: first.course?.color ?? "brandprimary", isDark: colorScheme == .dark)
+        return color.opacity(0.25)
+    }
+
+    // MARK: - Helpers
     // Compares by day only, ignoring the time of day
     private func isSelected(_ day: Date) -> Bool {
         Calendar.current.isDate(day, inSameDayAs: selectedDate)
     }
 
-    // One dot per COURSE that has something due that day, in the course's colour.
-    // Three Bio assignments on one day draw a single green dot, not three.
-    // Stops at three courses — more than that on one cell is unreadable.
-    private func dotColors(for day: Date) -> [Color] {
-        var colors: [Color] = []
-        var seenCourses: [UUID] = []
+    private func isPast(_ day: Date) -> Bool {
+        day < Calendar.current.startOfDay(for: Date())
+    }
 
+    // Unfinished work due that day, exams first since the first one gets the square
+    private func itemsDue(on day: Date) -> [Assignment] {
+        var due: [Assignment] = []
         for assignment in assignments {
-            if Calendar.current.isDate(assignment.dueDate, inSameDayAs: day) {
-                if let course = assignment.course {
-                    if !seenCourses.contains(course.id) {
-                        seenCourses.append(course.id)
-                        colors.append(AppColors.color(from: course.color))
-                    }
-                } else {
-                    colors.append(AppColors.primary)
-                }
-            }
-
-            if colors.count == 3 {
-                break
+            if !assignment.isCompleted && Calendar.current.isDate(assignment.dueDate, inSameDayAs: day) {
+                due.append(assignment)
             }
         }
-
-        return colors
+        return examsFirst(due)
     }
 }
 

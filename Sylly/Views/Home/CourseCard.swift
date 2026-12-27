@@ -26,7 +26,7 @@ struct CourseCard: View {
                 Spacer(minLength: 4)
 
                 if let nextAssignment = getNextAssignment() {
-                    Text(dueText(for: nextAssignment))
+                    Text(nextAssignment.dueText)
                         .font(.subheadline)
                         .fontWeight(.semibold)
                         .lineLimit(1)
@@ -53,17 +53,8 @@ struct CourseCard: View {
         .foregroundColor(.white)
         .padding(12)
         .frame(maxWidth: .infinity, minHeight: 140, alignment: .leading)
-        .background(tileColor)
+        .background(AppColors.tileColor(from: course.color, isDark: colorScheme == .dark))
         .cornerRadius(18)
-    }
-
-    // MARK: - Helper: Tile Color
-    private var tileColor: Color {
-        // A black tile would disappear on the black background in dark mode
-        if course.color.lowercased() == "black" && colorScheme == .dark {
-            return Color(.systemGray5)
-        }
-        return AppColors.color(from: course.color)
     }
 
     // MARK: - Helper: Next Assignment
@@ -78,36 +69,6 @@ struct CourseCard: View {
             .sorted { $0.dueDate < $1.dueDate }
         // Picking the very first upcoming assignment from the sorted list
         return upcoming.first
-    }
-
-    // MARK: - Helper: Due Text
-    private func dueText(for assignment: Assignment) -> String {
-        let calendar = Calendar.current
-
-        // IMPORTANT: Always use startOfDay() when comparing dates!
-        // Without it, time components affect the day count.
-        // Example: If today is Feb 11 at 5:00 PM and due date is Feb 13 at midnight,
-        // the difference might be 1.7 days, which rounds down to 1 instead of 2.
-        // startOfDay() sets both to 00:00:00, giving a pure day count (2 days).
-        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: Date()), to: calendar.startOfDay(for: assignment.dueDate)).day ?? 0
-
-        // For close assignments, show relative time
-        if days == 0 {
-            return "Due today"
-        } else if days == 1 {
-            return "in 1 day"
-        } else if days > 1 && days < 7 {
-            return "in \(days) days"
-        } else if days >= 7 && days < 14 {
-            return "in 1 week"
-        } else if days >= 14 && days < 105 { // ~15 weeks: show relative time
-            return "in \(days / 7) weeks"
-        } else {
-            // For far away assignments or past due, just show the date
-            let formatter = DateFormatter()
-            formatter.dateFormat = "MMM d"
-            return formatter.string(from: assignment.dueDate)
-        }
     }
 }
 
