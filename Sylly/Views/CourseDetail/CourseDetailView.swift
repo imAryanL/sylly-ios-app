@@ -10,6 +10,7 @@ import SwiftData
 struct CourseDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(ProStore.self) private var proStore
 
     let course: Course
     // Navigation binding so I can trigger the scanner from here
@@ -23,6 +24,7 @@ struct CourseDetailView: View {
     @State private var examToPlan: Assignment?      // opens the setup sheet
     @State private var examWithPlan: Assignment?    // opens the plan screen
     @State private var examAfterEdit: Assignment?   // its plan opens once the edit sheet closes
+    @State private var showPaywall = false          // the free study plan is used up
     @State private var sharedPDF: SharedPDF?        // opens the share sheet
     @State private var showShareError = false
 
@@ -154,6 +156,10 @@ struct CourseDetailView: View {
             StudyPlanView(exam: exam)
         }
 
+        .fullScreenCover(isPresented: $showPaywall) {
+            PaywallView(isForStudyPlan: true)
+        }
+
         // MARK: - Share Course
         .sheet(item: $sharedPDF) { pdf in
             ShareSheet(url: pdf.url)
@@ -239,10 +245,12 @@ struct CourseDetailView: View {
     // Opens the plan if the exam has one, otherwise the sheet to make it
     private func openPlan(for exam: Assignment) {
         let sessions = exam.studySessions ?? []
-        if sessions.isEmpty {
-            examToPlan = exam
+        if !sessions.isEmpty {
+            examWithPlan = exam     // a plan they already made always opens
+        } else if proStore.needsProForStudyPlan() {
+            showPaywall = true
         } else {
-            examWithPlan = exam
+            examToPlan = exam
         }
     }
 
@@ -302,4 +310,5 @@ struct CourseDetailView: View {
     return NavigationStack {
         CourseDetailView(course: course, navigationState: .constant(.home))
     }
+    .environment(ProStore())
 }

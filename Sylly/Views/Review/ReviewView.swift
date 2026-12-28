@@ -21,6 +21,7 @@ struct ReviewView: View {
     // MARK: - Environment
     @Environment(\.modelContext) private var modelContext  // Database access
     @Environment(\.dismiss) private var dismiss  // For closing sheets
+    @Environment(ProStore.self) private var proStore  // Knows who has no scan limit
     @Query private var courses: [Course]  // Only to see which colors are taken
 
     // MARK: - State Properties: Course Information
@@ -425,6 +426,11 @@ struct ReviewView: View {
             return
         }
 
+        // The class is saved, so this uses up one free scan
+        if !proStore.hasNoScanLimit {
+            ScanCounter().addScan()
+        }
+
         // Only now the save has actually gone through — a rolled-back course
         // shouldn't leave reminders behind for assignments that don't exist.
         NotificationService.shared.refreshAll(context: modelContext)
@@ -558,4 +564,5 @@ struct ReviewAssignmentRow: View {
         navigationState: .constant(.reviewing(sampleSyllabus))
     )
     .modelContainer(for: [Course.self, Assignment.self], inMemory: true)
+    .environment(ProStore())
 }

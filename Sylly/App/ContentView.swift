@@ -188,4 +188,5 @@ struct ContentView: View {
 #Preview {
     ContentView()
         .modelContainer(for: [Course.self, Assignment.self], inMemory: true)
+        .environment(ProStore())
 }

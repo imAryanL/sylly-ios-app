@@ -20,6 +20,9 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var courses: [Course]
 
+    // Knows if this student has Pro
+    @Environment(ProStore.self) private var proStore
+
     // Tells us when the user comes back from iOS Settings
     @Environment(\.scenePhase) private var scenePhase
 
@@ -34,6 +37,8 @@ struct SettingsView: View {
     @State private var showDisconnectAlert = false
     @State private var showPaywall = false
     @State private var showScanPaywall = false
+    @State private var scansUsed = 0        // These two are only for the TESTING section
+    @State private var plansMade = 0
 
     // Same saved link ContentView refreshes from
     @AppStorage("canvasFeedLink") private var canvasFeedLink = ""
@@ -54,6 +59,15 @@ struct SettingsView: View {
     var body: some View {
         // List displays items in a scrollable list format
         List {
+
+            // MARK: - Get Pro Row
+            // Goes away once they have Pro
+            if !proStore.isPro {
+                Section {
+                    getProRow
+                }
+                .listRowBackground(AppColors.proGold)
+            }
 
             // MARK: - PREFERENCES Section
             Section(header: Text("PREFERENCES")) {
@@ -227,6 +241,24 @@ struct SettingsView: View {
                 Button("Open it like the 4th scan") {
                     showScanPaywall = true
                 }
+                Button("Reset free scans (\(scansUsed) used)") {
+                    ScanCounter().reset()
+                    scansUsed = ScanCounter().scansUsed()
+                }
+                .onAppear {
+                    scansUsed = ScanCounter().scansUsed()
+                }
+                Button("Reset the free study plan (\(plansMade) made)") {
+                    StudyPlanCounter().reset()
+                    plansMade = StudyPlanCounter().plansMade()
+                }
+                .onAppear {
+                    plansMade = StudyPlanCounter().plansMade()
+                }
+                Button(proStore.isEarlyUser ? "Act like a new user" : "Act like an early user") {
+                    proStore.isEarlyUser.toggle()
+                    UserDefaults.standard.set(proStore.isEarlyUser, forKey: "isEarlyUser")
+                }
             }
             #endif
 
@@ -298,6 +330,43 @@ struct SettingsView: View {
         } message: {
             Text("This will permanently delete all your courses and assignments. This cannot be undone.")
         }
+    }
+
+    // MARK: - Get Pro Row
+    private var getProRow: some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            showPaywall = true
+        } label: {
+            HStack(spacing: 12) {
+                Image(decorative: "SyllyUmbrella")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 52, height: 52)
+                    .scaleEffect(1.4)       // the picture has empty space around Sylly
+
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Get Sylly Pro")
+                        .font(.headline)
+                    Text(getProDetail)
+                        .font(.footnote)
+                }
+
+                Spacer(minLength: 0)
+
+                Image(systemName: AppIcons.chevronRight)
+                    .font(.footnote.weight(.semibold))
+            }
+            .foregroundColor(AppColors.proWords)
+        }
+    }
+
+    // Early users already have no scan limit, so it isn't a reason to get Pro
+    private var getProDetail: String {
+        if proStore.isEarlyUser {
+            return "Canvas, widgets, study plans"
+        }
+        return "No scan limit, Canvas, widgets"
     }
 
     // MARK: - Helper: Canvas Switch
@@ -433,10 +502,10 @@ struct ProBadge: View {
     var body: some View {
         Text("PRO")
             .font(.caption2.weight(.bold))
-            .foregroundColor(AppColors.primary)
+            .foregroundColor(AppColors.proWords)
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
-            .background(AppColors.primary.opacity(0.15))
+            .background(AppColors.proGold)
             .cornerRadius(8)
     }
 }
@@ -449,5 +518,6 @@ struct ProBadge: View {
             // Set up a temporary in-memory database for preview (doesn't affect real data)
             // Includes Course and Assignment data models needed by @Query and @Environment
             .modelContainer(for: [Course.self, Assignment.self], inMemory: true)
+            .environment(ProStore())
     }
 }

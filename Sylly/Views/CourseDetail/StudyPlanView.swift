@@ -11,6 +11,7 @@ import SwiftData
 struct StudyPlanView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(ProStore.self) private var proStore
 
     let exam: Assignment
 
@@ -107,13 +108,22 @@ struct StudyPlanView: View {
                 }
             }
         } message: {
-            Text("Your checked-off steps will be gone. \(exam.title) and its topics will stay.")
+            Text(deleteMessage)
         }
         .alert("Couldn't Delete", isPresented: $showDeleteError) {
             Button("OK", role: .cancel) { }
         } message: {
             Text("Something went wrong deleting this plan. Please try again.")
         }
+    }
+
+    // MARK: - Delete Message
+    // Free users can't make another plan, so tell them before they delete this one
+    private var deleteMessage: String {
+        if proStore.needsProForStudyPlan() {
+            return "You'll lose your progress. To make a new plan or upload another study guide, you'll need Pro."
+        }
+        return "You'll lose your progress."
     }
 
     // MARK: - Delete the Plan
@@ -511,4 +521,5 @@ struct StudySessionCard: View {
         StudyPlanView(exam: exam)
     }
     .modelContainer(container)
+    .environment(ProStore())
 }

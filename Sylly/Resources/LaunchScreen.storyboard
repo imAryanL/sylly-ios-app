@@ -14,17 +14,26 @@
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
                             <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="SyllyMain" translatesAutoresizingMaskIntoConstraints="NO" id="IMG-01-lnc">
-                                <rect key="frame" x="-18.5" y="597" width="430" height="430"/>
+                                <rect key="frame" x="31.5" y="199" width="330" height="330"/>
                                 <constraints>
-                                    <constraint firstAttribute="width" constant="430" id="CON-01-wid"/>
-                                    <constraint firstAttribute="height" constant="430" id="CON-02-hei"/>
+                                    <constraint firstAttribute="width" constant="330" id="CON-01-wid"/>
+                                    <constraint firstAttribute="height" constant="330" id="CON-02-hei"/>
+                                </constraints>
+                            </imageView>
+                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="SyllyName" translatesAutoresizingMaskIntoConstraints="NO" id="IMG-02-nam">
+                                <rect key="frame" x="96.5" y="511" width="200" height="72"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="200" id="CON-05-wid"/>
+                                    <constraint firstAttribute="height" constant="72" id="CON-06-hei"/>
                                 </constraints>
                             </imageView>
                         </subviews>
                         <color key="backgroundColor" name="ClassInfoCard"/>
                         <constraints>
                             <constraint firstItem="IMG-01-lnc" firstAttribute="centerX" secondItem="VIW-01-lnc" secondAttribute="centerX" id="CON-03-cnx"/>
-                            <constraint firstItem="IMG-01-lnc" firstAttribute="centerY" secondItem="VIW-01-lnc" secondAttribute="bottom" constant="-40" id="CON-04-cny"/>
+                            <constraint firstItem="IMG-01-lnc" firstAttribute="centerY" secondItem="VIW-01-lnc" secondAttribute="centerY" constant="-62" id="CON-04-cny"/>
+                            <constraint firstItem="IMG-02-nam" firstAttribute="centerX" secondItem="VIW-01-lnc" secondAttribute="centerX" id="CON-07-cnx"/>
+                            <constraint firstItem="IMG-02-nam" firstAttribute="centerY" secondItem="VIW-01-lnc" secondAttribute="centerY" constant="121" id="CON-08-cny"/>
                         </constraints>
                     </view>
                 </viewController>
@@ -35,6 +44,7 @@
     </scenes>
     <resources>
         <image name="SyllyMain" width="1024" height="1024"/>
+        <image name="SyllyName" width="200" height="72"/>
         <namedColor name="ClassInfoCard">
             <color red="0.82745098039215681" green="0.9137254901960784" blue="0.96078431372549022" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
         </namedColor>

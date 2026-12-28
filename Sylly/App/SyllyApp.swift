@@ -49,6 +49,11 @@ struct SyllyApp: App {
                 await proStore.loadPlans()
             }
 
+            // Its own task, so slow internet doesn't hold up the prices
+            .task {
+                await proStore.checkEarlyUser()
+            }
+
             // Its own task, because this one never ends
             .task {
                 await proStore.listenForUpdates()

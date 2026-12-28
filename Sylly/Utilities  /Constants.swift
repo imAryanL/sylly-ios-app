@@ -13,6 +13,10 @@ struct AppColors {
     // Darker blue for big cards, so white text is easy to read. Same in dark mode
     static let deepBlue = Color(red: 0x2A / 255, green: 0x71 / 255, blue: 0x99 / 255)
 
+    // Gold means Pro, everywhere in the app. Same in dark mode, with dark words on it
+    static let proGold = Color(red: 0xDD / 255, green: 0xB2 / 255, blue: 0x43 / 255)
+    static let proWords = Color(red: 0x12 / 255, green: 0x29 / 255, blue: 0x3A / 255)
+
     // Background colors
     static let background = Color(.systemGroupedBackground)
 

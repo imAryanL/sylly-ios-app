@@ -12,6 +12,8 @@ struct AssignmentListView: View {
     let onAssignmentTap: (Assignment) -> Void
     let onPlanTap: (Assignment) -> Void
 
+    @Environment(ProStore.self) private var proStore
+
     private var upcomingAssignments: [Assignment] {
         let today = Calendar.current.startOfDay(for: Date())
         let list = course.assignments.filter { !$0.isCompleted && Calendar.current.startOfDay(for: $0.dueDate) >= today }
@@ -66,6 +68,14 @@ struct AssignmentListView: View {
         return nil
     }
 
+    // Only on "Make a study plan", never on a plan they already have
+    private func showsProTag(for assignment: Assignment) -> Bool {
+        if planButtonTitle(for: assignment) != "Make a study plan" {
+            return false
+        }
+        return proStore.needsProForStudyPlan()
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             if !upcomingAssignments.isEmpty {
@@ -106,6 +116,7 @@ struct AssignmentListView: View {
                     isCompleted: isCompleted,
                     onTap: { onAssignmentTap(assignment) },
                     planButtonTitle: planButtonTitle(for: assignment),
+                    showsProTag: showsProTag(for: assignment),
                     onPlanTap: { onPlanTap(assignment) }
                 )
                 if assignment.id != assignments.last?.id {
@@ -136,4 +147,5 @@ struct AssignmentListView: View {
     return ScrollView {
         AssignmentListView(course: course, onAssignmentTap: { _ in }, onPlanTap: { _ in })
     }
+    .environment(ProStore())
 }

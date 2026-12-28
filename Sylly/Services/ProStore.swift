@@ -21,6 +21,26 @@ final class ProStore {
     // Everyone starts as free until Apple says they own a plan
     var isPro = false
 
+    // Early user = had Sylly before Pro existed. They keep unlimited scans, as a thank you.
+    // Saved once we know, so it also works without internet.
+    var isEarlyUser = UserDefaults.standard.bool(forKey: "isEarlyUser")
+
+    // Pro and early users can scan as much as they want
+    var hasNoScanLimit: Bool {
+        return isPro || isEarlyUser
+    }
+
+    // True when the free study plan is used up. Early users only get unlimited scans, not plans.
+    func needsProForStudyPlan() -> Bool {
+        if isPro {
+            return false
+        }
+        return StudyPlanCounter().plansMade() >= StudyPlanCounter.freePlans
+    }
+
+    // The last build where everything was free. 1.1 is build 12.
+    static let lastFreeBuild = 11
+
     // Empty until the App Store sends them. A Product has the name and the price.
     var yearly: Product?
     var lifetime: Product?
@@ -70,6 +90,42 @@ final class ProStore {
         }
 
         isPro = ownsPlan
+    }
+
+    // MARK: - Check Early User
+    // Apple remembers which build someone downloaded first, even on a new phone
+    func checkEarlyUser() async {
+        // Once it's yes, it's yes forever
+        if isEarlyUser {
+            return
+        }
+
+        do {
+            let result = try await AppTransaction.shared
+
+            if case .verified(let download) = result {
+                // While testing, Apple says 1.0 for everyone. Only the real App Store knows.
+                if download.environment != .production {
+                    return
+                }
+
+                if isEarlyBuild(download.originalAppVersion) {
+                    isEarlyUser = true
+                    UserDefaults.standard.set(true, forKey: "isEarlyUser")
+                }
+            }
+        } catch {
+            // No internet, so it tries again the next time Sylly opens
+            print("Couldn't check the first build: \(error)")
+        }
+    }
+
+    // Compares numbers, not text. As text, "9" is bigger than "12".
+    func isEarlyBuild(_ build: String) -> Bool {
+        guard let number = Int(build) else {
+            return false
+        }
+        return number <= ProStore.lastFreeBuild
     }
 
     // MARK: - Buy

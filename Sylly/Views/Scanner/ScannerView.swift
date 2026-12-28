@@ -27,11 +27,17 @@ struct ScannerView: View {
     // Single binding to control entire navigation
     @Binding var navigationState: NavigationState
 
+    // Knows if this student has Pro
+    @Environment(ProStore.self) private var proStore
+
     // MARK: - State Properties
     @State private var showDocumentScanner = false  // Shows Apple's multi-page scanner
     @State private var showPhotoLibrary = false     // Shows photo picker (multi-select)
     @State private var showFilePicker = false       // Shows Files app picker for PDFs
     @State private var showAddCourse = false        // Shows the New course sheet
+    @State private var showPaywall = false          // Opens when the free scans are used up
+    @State private var freeScansLeft = ScanCounter.freeScans   // For the gold message
+    @State private var wantsAddByHand = false       // They tapped "Add this class by hand" on the paywall
     @State private var newCourse: Course?           // The course just added by hand, opens its page
     @State private var capturedPages: [ScannedPage]   // All scanned/selected/imported pages
     @State private var selectedPage = 0             // Which page the carousel is showing
@@ -103,6 +109,10 @@ struct ScannerView: View {
             newCourse = nil
         }
 
+        .onAppear {
+            countFreeScans()
+        }
+
         // MARK: - Reset After Flow Completes
         // When the user finishes the scan pipeline (Success → Home),
         // clear the captured images so the Launch Pad shows again.
@@ -113,6 +123,7 @@ struct ScannerView: View {
             if isHome {
                 capturedPages = []
                 selectedPage = 0
+                countFreeScans()    // a class may have just been saved
             }
         }
 
@@ -149,6 +160,19 @@ struct ScannerView: View {
             })
         }
 
+        // MARK: - Paywall
+        // onDismiss runs once the paywall is gone. Two sheets can't be open at the same time.
+        .fullScreenCover(isPresented: $showPaywall, onDismiss: openAddCourseIfNeeded) {
+            if freeScansLeft == 0 {
+                PaywallView(onAddByHand: {
+                    wantsAddByHand = true
+                })
+            } else {
+                // They tapped Get Pro early, so it's the normal paywall
+                PaywallView()
+            }
+        }
+
         // MARK: - File Picker Sheet
         // Opens the Files app so users can pick a PDF syllabus
         .sheet(isPresented: $showFilePicker) {
@@ -157,6 +181,31 @@ struct ScannerView: View {
                 errorMessage: $importErrorMessage,
                 showError: $showImportError
             )
+        }
+    }
+
+    // MARK: - Free Scan Check
+    // True when all the free scans are used up. Never for Pro or early users.
+    private func needsPro() -> Bool {
+        if proStore.hasNoScanLimit {
+            return false
+        }
+        return ScanCounter().scansUsed() >= ScanCounter.freeScans
+    }
+
+    private func countFreeScans() {
+        freeScansLeft = ScanCounter.freeScans - ScanCounter().scansUsed()
+        if freeScansLeft < 0 {
+            freeScansLeft = 0
+        }
+    }
+
+    // MARK: - After the Paywall Closes
+    // Closing it with the X does nothing here, only the "by hand" button does
+    private func openAddCourseIfNeeded() {
+        if wantsAddByHand {
+            wantsAddByHand = false
+            showAddCourse = true
         }
     }
 
@@ -176,13 +225,25 @@ struct ScannerView: View {
                     // scanner without this check crashes the app.
                     if VNDocumentCameraViewController.isSupported {
                         smallCard(icon: "doc.viewfinder", title: "Use the camera", detail: "For a paper syllabus") {
-                            showDocumentScanner = true
+                            if needsPro() {
+                                showPaywall = true
+                            } else {
+                                showDocumentScanner = true
+                            }
                         }
                     }
 
                     smallCard(icon: "photo.fill.on.rectangle.fill", title: "Choose photos", detail: "Screenshots work too") {
-                        showPhotoLibrary = true
+                        if needsPro() {
+                            showPaywall = true
+                        } else {
+                            showPhotoLibrary = true
+                        }
                     }
+                }
+
+                if !proStore.hasNoScanLimit {
+                    freeScansRow
                 }
 
                 addCourseRow
@@ -223,7 +284,11 @@ struct ScannerView: View {
     private var pdfCard: some View {
         Button {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-            showFilePicker = true
+            if needsPro() {
+                showPaywall = true
+            } else {
+                showFilePicker = true
+            }
         } label: {
             VStack(spacing: 2) {
                 Image(systemName: "doc.fill")
@@ -275,6 +340,59 @@ struct ScannerView: View {
             .cornerRadius(20)
         }
         .buttonStyle(PressableButtonStyle())
+    }
+
+    // MARK: - Free Scans Row
+    // One little page for each free scan, faded once it's used. Tapping it opens the paywall.
+    private var freeScansRow: some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            showPaywall = true
+        } label: {
+            HStack(spacing: 12) {
+                HStack(spacing: 3) {
+                    ForEach(0..<ScanCounter.freeScans, id: \.self) { page in
+                        Image(systemName: "doc.fill")
+                            .font(.system(size: 21))
+                            .opacity(page < freeScansLeft ? 1 : 0.25)
+                    }
+                }
+                .accessibilityHidden(true)      // the words say it already
+
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(freeScansText)
+                        .font(.headline)
+                    if freeScansLeft == 0 {
+                        Text("You can still add by hand.")
+                            .font(.footnote)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+
+                Spacer(minLength: 0)
+
+                Text("Get Pro")
+                    .font(.callout)
+                    .fontWeight(.bold)
+            }
+            .foregroundColor(AppColors.proWords)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(minHeight: 60)
+            .background(AppColors.proGold)
+            .cornerRadius(18)
+        }
+        .buttonStyle(PressableButtonStyle())
+    }
+
+    private var freeScansText: String {
+        if freeScansLeft == 0 {
+            return "No free scans left"
+        }
+        if freeScansLeft == 1 {
+            return "1 free scan left"
+        }
+        return "\(freeScansLeft) free scans left"
     }
 
     // MARK: - Add Course Row
@@ -764,6 +882,7 @@ struct PressableButtonStyle: ButtonStyle {
 // MARK: - Preview
 #Preview("Launch pad") {
     ScannerView(navigationState: .constant(.home))
+        .environment(ProStore())
 }
 
 #Preview("Preview state") {
@@ -772,4 +891,5 @@ struct PressableButtonStyle: ButtonStyle {
         navigationState: .constant(.home),
         previewImages: [page, page, page].compactMap { $0 }
     )
+    .environment(ProStore())
 }

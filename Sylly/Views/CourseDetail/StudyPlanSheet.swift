@@ -14,6 +14,7 @@ struct StudyPlanSheet: View {
     // MARK: - Properties
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(ProStore.self) private var proStore
 
     let exam: Assignment
 
@@ -429,6 +430,12 @@ struct StudyPlanSheet: View {
         // Step 5: Save it
         do {
             try modelContext.save()
+
+            // A new plan uses up the free one. Changing a plan doesn't.
+            if !isEditing && !proStore.isPro {
+                StudyPlanCounter().addPlan()
+            }
+
             NotificationService.shared.refreshAll(context: modelContext)
             onSaved()
             return true
@@ -657,4 +664,5 @@ struct PickedGuideCard: View {
 
     return StudyPlanSheet(exam: exam, onSaved: { })
         .modelContainer(container)
+        .environment(ProStore())
 }

@@ -60,6 +60,9 @@
 		92F9A13D304548FA0008CD2C /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92F9A13C304548FA0008CD2C /* NotificationService.swift */; };
 		92FA7A142F4D2F3000A4B2E6 /* SplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92FA7A132F4D2F3000A4B2E6 /* SplashView.swift */; };
 		92B1A0012FB0000000AA0001 /* ProStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B1A0022FB0000000AA0002 /* ProStore.swift */; };
+		92B1A0512FB0000000AA0051 /* ScanCounter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B1A0522FB0000000AA0052 /* ScanCounter.swift */; };
+		92B1A0612FB0000000AA0061 /* KeychainNumber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B1A0622FB0000000AA0062 /* KeychainNumber.swift */; };
+		92B1A0712FB0000000AA0071 /* StudyPlanCounter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B1A0722FB0000000AA0072 /* StudyPlanCounter.swift */; };
 		92B1A0212FB0000000AA0021 /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B1A0222FB0000000AA0022 /* PaywallView.swift */; };
 		92B1A0232FB0000000AA0023 /* ProThanksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B1A0242FB0000000AA0024 /* ProThanksView.swift */; };
 		92B1A0312FB0000000AA0031 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 92B1A0322FB0000000AA0032 /* LaunchScreen.storyboard */; };
@@ -149,6 +152,9 @@
 		92F9A13C304548FA0008CD2C /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		92FA7A132F4D2F3000A4B2E6 /* SplashView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplashView.swift; sourceTree = "<group>"; };
 		92B1A0022FB0000000AA0002 /* ProStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProStore.swift; sourceTree = "<group>"; };
+		92B1A0522FB0000000AA0052 /* ScanCounter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanCounter.swift; sourceTree = "<group>"; };
+		92B1A0622FB0000000AA0062 /* KeychainNumber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainNumber.swift; sourceTree = "<group>"; };
+		92B1A0722FB0000000AA0072 /* StudyPlanCounter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyPlanCounter.swift; sourceTree = "<group>"; };
 		92B1A0042FB0000000AA0004 /* SyllyStore.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = SyllyStore.storekit; sourceTree = "<group>"; };
 		92B1A0222FB0000000AA0022 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallView.swift; sourceTree = "<group>"; };
 		92B1A0242FB0000000AA0024 /* ProThanksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProThanksView.swift; sourceTree = "<group>"; };
@@ -274,6 +280,9 @@
 				92F9A13C304548FA0008CD2C /* NotificationService.swift */,
 				92BEED672F491F9900866AE0 /* CalendarService.swift */,
 				92B1A0022FB0000000AA0002 /* ProStore.swift */,
+				92B1A0522FB0000000AA0052 /* ScanCounter.swift */,
+				92B1A0622FB0000000AA0062 /* KeychainNumber.swift */,
+				92B1A0722FB0000000AA0072 /* StudyPlanCounter.swift */,
 				92E1A0062F90000000AA0006 /* StudyPlanner.swift */,
 				92232DF12F307E5D00566758 /* ScannerService.swift */,
 				92DF49ED2F31998E00AC2350 /* ClaudeService.swift */,
@@ -524,6 +533,9 @@
 				92B1A0212FB0000000AA0021 /* PaywallView.swift in Sources */,
 				92B1A0232FB0000000AA0023 /* ProThanksView.swift in Sources */,
 				92B1A0012FB0000000AA0001 /* ProStore.swift in Sources */,
+				92B1A0512FB0000000AA0051 /* ScanCounter.swift in Sources */,
+				92B1A0612FB0000000AA0061 /* KeychainNumber.swift in Sources */,
+				92B1A0712FB0000000AA0071 /* StudyPlanCounter.swift in Sources */,
 				92E1A0052F90000000AA0005 /* StudyPlanner.swift in Sources */,
 				92DB6FF82F2DA12C008C8FDE /* ScannerView.swift in Sources */,
 				92DF49EE2F31998E00AC2350 /* ClaudeService.swift in Sources */,

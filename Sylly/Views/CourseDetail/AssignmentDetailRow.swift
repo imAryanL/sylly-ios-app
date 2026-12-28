@@ -13,6 +13,7 @@ struct AssignmentDetailRow: View {
 
     // "Make a study plan" or "View study plan". nil = no button, which is most rows
     var planButtonTitle: String? = nil
+    var showsProTag: Bool = false
     var onPlanTap: () -> Void = { }
 
     var body: some View {
@@ -58,6 +59,7 @@ struct AssignmentDetailRow: View {
                 .frame(height: 36)   // level with the first line of the title
         }
         .padding()
+        .contentShape(Rectangle())      // without this, the empty part of the row ignores taps
         .onTapGesture {
             onTap()
         }
@@ -66,14 +68,19 @@ struct AssignmentDetailRow: View {
     // MARK: - Study Plan Button
     private func planButton(_ title: String) -> some View {
         Button(action: onPlanTap) {
-            Text(title)
-                .font(.subheadline)
-                .fontWeight(.semibold)
-                .foregroundColor(ClassInfoColors.navy)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(ClassInfoColors.card)
-                .clipShape(Capsule())
+            HStack(spacing: 8) {
+                Text(title)
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundColor(ClassInfoColors.navy)
+                if showsProTag {
+                    ProBadge()
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background(ClassInfoColors.card)
+            .clipShape(Capsule())
         }
         .buttonStyle(.plain)
         .padding(.top, 8)

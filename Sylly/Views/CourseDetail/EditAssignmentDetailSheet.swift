@@ -12,6 +12,7 @@ struct EditAssignmentDetailSheet: View {
     // MARK: - Properties
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(ProStore.self) private var proStore
 
     @State private var title: String = ""
     @State private var dueDate: Date = Date()
@@ -96,6 +97,9 @@ struct EditAssignmentDetailSheet: View {
                                 SettingsIcon(icon: AppIcons.study, color: AppColors.primary)
                                 Text("Study plan")
                                     .foregroundColor(.primary)
+                                if planAction == "Make" && proStore.needsProForStudyPlan() {
+                                    ProBadge()
+                                }
                                 Spacer()
                                 Text(planAction)
                                     .foregroundColor(.secondary)
@@ -348,4 +352,5 @@ struct EditAssignmentDetailSheet: View {
             type: "exam"
         )
     )
+    .environment(ProStore())
 }

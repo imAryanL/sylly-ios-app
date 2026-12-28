@@ -14,6 +14,9 @@ struct PaywallView: View {
     // Only set on the 4th scan. Changes the title and adds a way to add the class for free.
     var onAddByHand: (() -> Void)? = nil
 
+    // True when they tapped "Make a study plan" and the free one is used up. Only changes the title.
+    var isForStudyPlan: Bool = false
+
     // MARK: - Environment
     @Environment(ProStore.self) private var proStore
     @Environment(\.dismiss) private var dismiss
@@ -121,6 +124,9 @@ struct PaywallView: View {
         if onAddByHand != nil {
             return "You've used\nyour 3 free\nscans."
         }
+        if isForStudyPlan {
+            return "You've used\nyour free\nstudy plan."
+        }
         return "You lock in.\nI'll handle\nthe rest."
     }
 
@@ -134,7 +140,7 @@ struct PaywallView: View {
                     .foregroundStyle(.secondary)
                     .frame(width: PaywallRow.freeWidth)
                 Text("Pro")
-                    .foregroundStyle(ClassInfoColors.navy)
+                    .foregroundStyle(AppColors.proWords)
                     .frame(width: PaywallRow.proWidth)
             }
             .font(.subheadline.weight(.semibold))
@@ -143,20 +149,28 @@ struct PaywallView: View {
             .frame(minHeight: 38)
             .accessibilityHidden(true)      // each row says Free and Pro itself
 
-            PaywallRow(icon: "doc.viewfinder", color: AppColors.color(from: "blue"), name: "Syllabus scans", free: .words("3"), pro: .words("No limit"))
-            PaywallRow(icon: AppIcons.study, color: AppColors.color(from: "yellow"), name: "Exam study plans", free: .words("1"), pro: .words("No limit"))
+            PaywallRow(icon: "doc.viewfinder", color: AppColors.color(from: "blue"), name: "Syllabus scans", free: .words(freeScansWords), pro: .words("No limit"))
+            PaywallRow(icon: AppIcons.study, color: AppColors.color(from: "yellow"), name: "Exam study plans", free: .words("\(StudyPlanCounter.freePlans)"), pro: .words("No limit"))
             PaywallRow(icon: "graduationcap.fill", color: AppColors.color(from: "purple"), name: "Canvas import", free: .no, pro: .yes)
             PaywallRow(icon: "square.grid.2x2.fill", color: AppColors.color(from: "green"), name: "Widgets", free: .no, pro: .yes)
             PaywallRow(icon: "calendar.badge.clock", color: AppColors.deepBlue, name: "Sunday Review", free: .no, pro: .yes)
             PaywallRow(icon: "bell.fill", color: .gray, name: "Dates and reminders", free: .yes, pro: .yes)
         }
-        // The blue Pro column, behind every row
+        // The gold Pro column, behind every row
         .background(alignment: .trailing) {
-            ClassInfoColors.card
+            AppColors.proGold
                 .frame(width: PaywallRow.proWidth)
         }
         .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 20))
+    }
+
+    // Early users keep unlimited scans, even without Pro
+    private var freeScansWords: String {
+        if proStore.isEarlyUser {
+            return "No\nlimit"     // the Free column is narrow
+        }
+        return "\(ScanCounter.freeScans)"
     }
 
     private var developerNote: some View {
@@ -356,11 +370,11 @@ struct PaywallRow: View {
 
             Spacer(minLength: 4)
 
-            box(free)
+            box(free, checkColor: ClassInfoColors.pill)
                 .foregroundStyle(.secondary)
                 .frame(width: PaywallRow.freeWidth)
-            box(pro)
-                .foregroundStyle(ClassInfoColors.navy)
+            box(pro, checkColor: AppColors.proWords)
+                .foregroundStyle(AppColors.proWords)
                 .frame(width: PaywallRow.proWidth)
         }
         .padding(.leading, 12)
@@ -373,12 +387,12 @@ struct PaywallRow: View {
     }
 
     @ViewBuilder
-    private func box(_ value: Box) -> some View {
+    private func box(_ value: Box, checkColor: Color) -> some View {
         switch value {
         case .yes:
             Image(systemName: "checkmark")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(ClassInfoColors.pill)
+                .foregroundStyle(checkColor)
         case .no:
             Image(systemName: "minus")
                 .font(.footnote.weight(.semibold))
@@ -386,7 +400,8 @@ struct PaywallRow: View {
         case .words(let text):
             Text(text)
                 .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
                 .minimumScaleFactor(0.6)
         }
     }
@@ -430,12 +445,12 @@ struct PlanCard: View {
                 if let badge {
                     Text(badge)
                         .font(.caption2.weight(.semibold))
-                        .foregroundStyle(ClassInfoColors.navy)
+                        .foregroundStyle(AppColors.proWords)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
-                        .background(ClassInfoColors.card)
+                        .background(AppColors.proGold)
                         .clipShape(Capsule())
                         .offset(y: -11)
                 }

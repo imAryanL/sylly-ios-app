@@ -287,7 +287,8 @@ struct TodayStudyCard: View {
             Image(decorative: "SyllyReading")
                 .resizable()
                 .scaledToFit()
-                .frame(width: 84, height: 84)
+                .frame(width: 124, height: 124)
+                .padding(-12)       // the picture has empty space around Sylly
         }
         .padding()
         .background(ClassInfoColors.card)
@@ -427,4 +428,5 @@ struct CanvasCoursesCard: View {
 
     return HomeView(navigationState: .constant(.home), newCanvasGroups: [], onCanvasMatchClosed: {})
         .modelContainer(container)
+        .environment(ProStore())
 }
