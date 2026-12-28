@@ -25,9 +25,10 @@ struct EmptyHomeView: View {
                 .frame(width: 180, height: 180)
 
             // Nav title already says Sylly.
-            Text("Let's get started")
+            Text("What's up, let's get started")
                 .font(.title2)
                 .fontWeight(.semibold)
+                .multilineTextAlignment(.center)
 
             // Says what they get, not just what to tap.
             Text("Scan your syllabus and I'll find your assignments and due dates.")

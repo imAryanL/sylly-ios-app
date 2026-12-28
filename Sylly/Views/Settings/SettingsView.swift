@@ -26,6 +26,8 @@ struct SettingsView: View {
     // Tells us when the user comes back from iOS Settings
     @Environment(\.scenePhase) private var scenePhase
 
+    @Environment(\.colorScheme) private var colorScheme
+
     // MARK: - State Properties
     // Allowed, blocked or never asked. Starts as allowed so the line doesn't flash.
     @State private var notificationStatus: UNAuthorizationStatus = .authorized
@@ -36,6 +38,7 @@ struct SettingsView: View {
     @State private var showCanvasSheet = false
     @State private var showDisconnectAlert = false
     @State private var showPaywall = false
+    @State private var cameFromCanvas = false   // They tapped Canvas to get to the paywall
     @State private var showScanPaywall = false
     @State private var scansUsed = 0        // These two are only for the TESTING section
     @State private var plansMade = 0
@@ -83,37 +86,11 @@ struct SettingsView: View {
                     }
                 }
 
-                // Canvas import. No Pro lock yet, the paywall doesn't exist.
-                HStack {
-                    SettingsIcon(icon: "graduationcap.fill", color: AppColors.primary)
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack {
-                            Text("Canvas")
-                            ProBadge()
-                        }
-
-                        // Opens the same paste sheet as turning Canvas on
-                        if canvasLinkBroken && !canvasFeedLink.isEmpty {
-                            Button {
-                                showCanvasSheet = true
-                            } label: {
-                                Text("Link stopped working. Tap to paste a new one.")
-                                    .font(.footnote)
-                                    .foregroundColor(.red)
-                                    .multilineTextAlignment(.leading)
-                            }
-                            .buttonStyle(.borderless)    // so only the text is tappable, not the whole row
-                        }
-                    }
-                    Spacer()
-                    Toggle("Canvas", isOn: canvasSwitch)
-                        .labelsHidden()
-                        .tint(AppColors.primary)
-                }
+                canvasRow
             }
 
             // MARK: - NOTIFICATIONS Section
-            // Flipping one rebooks everything right away. No Pro lock yet.
+            // Flipping one rebooks everything right away
             Section(header: Text("NOTIFICATIONS")) {
 
                 // Only shows when notifications are off
@@ -146,7 +123,6 @@ struct SettingsView: View {
                     HStack {
                         SettingsIcon(icon: AppIcons.study, color: AppColors.primary)
                         Text("Study reminders")
-                        ProBadge()
                     }
                 }
                 .tint(AppColors.primary)
@@ -155,18 +131,7 @@ struct SettingsView: View {
                     NotificationService.shared.refreshAll(context: modelContext)
                 }
 
-                Toggle(isOn: $sundayReviewOn) {
-                    HStack {
-                        SettingsIcon(icon: "calendar.badge.clock", color: AppColors.primary)
-                        Text("Sunday Review")
-                        ProBadge()
-                    }
-                }
-                .tint(AppColors.primary)
-                .disabled(notificationsAreOff)
-                .onChange(of: sundayReviewOn) {
-                    NotificationService.shared.refreshAll(context: modelContext)
-                }
+                sundayReviewRow
             }
 
             // MARK: - SUPPORT Section
@@ -305,7 +270,7 @@ struct SettingsView: View {
         .sheet(isPresented: $showCanvasSheet) {
             CanvasConnectView()
         }
-        .fullScreenCover(isPresented: $showPaywall) {
+        .fullScreenCover(isPresented: $showPaywall, onDismiss: paywallClosed) {
             PaywallView()
         }
         .fullScreenCover(isPresented: $showScanPaywall) {
@@ -335,15 +300,13 @@ struct SettingsView: View {
     // MARK: - Get Pro Row
     private var getProRow: some View {
         Button {
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-            showPaywall = true
+            openPaywall()
         } label: {
             HStack(spacing: 12) {
-                Image(decorative: "SyllyUmbrella")
+                Image(decorative: "SyllyPro")
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 52, height: 52)
-                    .scaleEffect(1.4)       // the picture has empty space around Sylly
+                    .frame(width: 88)
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Get Sylly Pro")
@@ -369,21 +332,147 @@ struct SettingsView: View {
         return "No scan limit, Canvas, widgets"
     }
 
-    // MARK: - Helper: Canvas Switch
-    // On only while a link is saved. Flipping it opens the paste sheet or the disconnect popup.
-    private var canvasSwitch: Binding<Bool> {
-        Binding(
-            get: {
-                return !canvasFeedLink.isEmpty
-            },
-            set: { wantsOn in
-                if wantsOn {
+    // MARK: - Canvas Row
+    // Free: opens the paywall. Pro: connect, fix a dead link, or change the one they have.
+    @ViewBuilder
+    private var canvasRow: some View {
+        if !proStore.isPro {
+            Button {
+                cameFromCanvas = true
+                openPaywall()
+            } label: {
+                proRowLabel(icon: "graduationcap.fill", name: "Canvas")
+            }
+        } else if canvasFeedLink.isEmpty {
+            Button {
+                showCanvasSheet = true
+            } label: {
+                canvasLabel(status: "Connect", color: linkColor)
+            }
+        } else {
+            // Same menu for a dead link, so they can always disconnect
+            Menu {
+                Button("Paste a new link", systemImage: "square.and.pencil") {
                     showCanvasSheet = true
-                } else {
+                }
+                Button("Disconnect", systemImage: "xmark", role: .destructive) {
                     showDisconnectAlert = true
                 }
+                .tint(.red)
+            } label: {
+                if canvasLinkBroken {
+                    canvasLabel(status: "Reconnect", color: linkColor)
+                } else {
+                    canvasLabel(status: "Connected", color: .secondary)
+                }
             }
-        )
+        }
+    }
+
+    private func canvasLabel(status: String, color: Color) -> some View {
+        HStack {
+            SettingsIcon(icon: "graduationcap.fill", color: AppColors.primary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Canvas")
+                    .foregroundColor(.primary)
+                if status == "Reconnect" {
+                    Text("Link stopped working")
+                        .font(.footnote)
+                        .foregroundColor(.red)
+                }
+            }
+            Spacer()
+            Text(status)
+                .foregroundColor(color)
+            rowArrow
+        }
+        .contentShape(Rectangle())      // so the empty middle is tappable too
+    }
+
+    // The name alone doesn't say what it does
+    private let sundayReviewDetail = "Every Sunday at 6PM, see what's due"
+
+    // MARK: - Sunday Review Row
+    // Free: opens the paywall. Pro: a normal switch.
+    @ViewBuilder
+    private var sundayReviewRow: some View {
+        if proStore.isPro {
+            Toggle(isOn: $sundayReviewOn) {
+                HStack {
+                    SettingsIcon(icon: "calendar.badge.clock", color: AppColors.primary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Sunday Review")
+                        Text(sundayReviewDetail)
+                            .font(.footnote)
+                            .foregroundColor(.secondary)
+                    }
+                }
+            }
+            .tint(AppColors.primary)
+            .disabled(notificationsAreOff)
+            .onChange(of: sundayReviewOn) {
+                NotificationService.shared.refreshAll(context: modelContext)
+            }
+        } else {
+            Button {
+                openPaywall()
+            } label: {
+                proRowLabel(icon: "calendar.badge.clock", name: "Sunday Review", detail: sundayReviewDetail)
+            }
+        }
+    }
+
+    // MARK: - Locked Row Look
+    // Icon, name, gold PRO tag and an arrow. The gray line under the name is optional.
+    private func proRowLabel(icon: String, name: String, detail: String? = nil) -> some View {
+        HStack {
+            SettingsIcon(icon: icon, color: AppColors.primary)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack {
+                    Text(name)
+                        .foregroundColor(.primary)
+                    ProBadge()
+                }
+                if let detail {
+                    Text(detail)
+                        .font(.footnote)
+                        .foregroundColor(.secondary)
+                        .multilineTextAlignment(.leading)
+                }
+            }
+            Spacer()
+            rowArrow
+        }
+        .contentShape(Rectangle())
+    }
+
+    // Same arrow iOS draws on the Calendar row
+    private var rowArrow: some View {
+        Image(systemName: AppIcons.chevronRight)
+            .font(.footnote.weight(.semibold))
+            .foregroundColor(Color(.tertiaryLabel))
+    }
+
+    // Darker blue in light mode, so it's easy to read on white
+    private var linkColor: Color {
+        if colorScheme == .dark {
+            return AppColors.primary
+        }
+        return AppColors.deepBlue
+    }
+
+    // MARK: - Helper: Paywall
+    private func openPaywall() {
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        showPaywall = true
+    }
+
+    // They tapped Canvas and bought Pro, so take them straight to the setup
+    private func paywallClosed() {
+        if cameFromCanvas && proStore.isPro && canvasFeedLink.isEmpty {
+            showCanvasSheet = true
+        }
+        cameFromCanvas = false
     }
 
     // MARK: - Helper: Delete All Data

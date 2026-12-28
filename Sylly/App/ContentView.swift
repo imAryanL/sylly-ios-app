@@ -32,6 +32,9 @@ struct ContentView: View {
     // MARK: - Database
     @Environment(\.modelContext) private var modelContext
 
+    // Canvas and Sunday Review need Pro
+    @Environment(ProStore.self) private var proStore
+
     // Tells us when the app comes back to the foreground
     @Environment(\.scenePhase) private var scenePhase
 
@@ -124,6 +127,14 @@ struct ContentView: View {
                 }
             }
         }
+
+        // They just got Pro, or it ended. Sunday Review and Canvas start or stop right away.
+        .onChange(of: proStore.isPro) {
+            Task {
+                NotificationService.shared.refreshAll(context: modelContext)
+                await refreshCanvasIfLinked()
+            }
+        }
     }
 
     // Missed study days, reminders + widget on every open. Without notification permission the reminders just don't book.
@@ -134,6 +145,12 @@ struct ContentView: View {
 
     // Runs on every open. A dead link flags Settings, anything else fails quietly.
     private func refreshCanvasIfLinked() async {
+        // Pro ended: the link and the assignments stay, but nothing new comes in
+        if !proStore.isPro {
+            newCanvasGroups = []
+            return
+        }
+
         if canvasFeedLink.isEmpty {
             newCanvasGroups = []        // disconnected, so no card
             return

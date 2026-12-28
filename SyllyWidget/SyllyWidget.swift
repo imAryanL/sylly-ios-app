@@ -31,6 +31,12 @@ func loadItems() -> [WidgetItem] {
     return items
 }
 
+// Saved by the app next to the list. Nothing saved yet counts as no.
+func hasPro() -> Bool {
+    let shared = UserDefaults(suiteName: "group.com.aryan.Sylly")
+    return shared?.bool(forKey: "isPro") ?? false
+}
+
 // Drops anything due before that day
 func itemsStillDue(_ items: [WidgetItem], on day: Date) -> [WidgetItem] {
     var stillDue: [WidgetItem] = []
@@ -66,12 +72,19 @@ struct Provider: TimelineProvider {
         }
 
         let today = Calendar.current.startOfDay(for: Date())
-        let entry = SimpleEntry(date: Date(), items: itemsStillDue(loadItems(), on: today))
+        let entry = SimpleEntry(date: Date(), items: itemsStillDue(loadItems(), on: today), isLocked: !hasPro())
         completion(entry)
     }
 
     // Now, then one entry at each of the next 7 midnights, so "Tomorrow" turns into "Today" on its own
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> ()) {
+        // Free: one locked entry. The app redraws the widget when they get Pro.
+        if !hasPro() {
+            let lockedEntry = SimpleEntry(date: Date(), items: [], isLocked: true)
+            completion(Timeline(entries: [lockedEntry], policy: .never))
+            return
+        }
+
         let allItems = loadItems()
         let today = Calendar.current.startOfDay(for: Date())
         var entries: [SimpleEntry] = []
@@ -102,6 +115,7 @@ struct Provider: TimelineProvider {
 struct SimpleEntry: TimelineEntry {
     let date: Date
     let items: [WidgetItem]
+    var isLocked: Bool = false      // true for free users
 }
 
 // The widget can't see the app's asset colors, so the course colors live here too
@@ -158,6 +172,26 @@ func urgencyColor(_ dueDate: Date, from day: Date) -> Color {
     }
 }
 
+// Every Sylly picture in the widget. A tinted Home Screen would paint it solid white, so ask for gray there.
+struct SyllyPicture: View {
+    let name: String
+
+    var body: some View {
+        if #available(iOS 18.0, *) {
+            Image(name)
+                .resizable()
+                .widgetAccentedRenderingMode(.desaturated)
+                .scaledToFit()
+                .accessibilityHidden(true)
+        } else {
+            Image(name)
+                .resizable()
+                .scaledToFit()
+                .accessibilityHidden(true)
+        }
+    }
+}
+
 struct SmallWidgetView: View {
     var entry: SimpleEntry
 
@@ -181,20 +215,20 @@ struct SmallWidgetView: View {
     var body: some View {
         if isQuiet {
             VStack(spacing: 4) {
-                // 76, not 96: leaves room for the text to wrap onto 2 lines
-                Image("SyllyCalm")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 76, height: 76)
+                // Same face size as confused Sylly. Max, so it shrinks on small iPhones and the text still fits.
+                SyllyPicture(name: "SyllyCalm")
+                    .frame(maxWidth: 85, maxHeight: 80)
 
                 if entry.items.isEmpty {
                     Text("Nothing coming up")
                         .font(.system(size: 14, weight: .bold))
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 } else {
                     Text("Nothing due this week")
                         .font(.system(size: 14, weight: .bold))
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -300,10 +334,8 @@ struct MediumWidgetView: View {
     var body: some View {
         if isQuiet {
             HStack(spacing: 14) {
-                Image("SyllyCalm")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 100, height: 100)
+                SyllyPicture(name: "SyllyCalm")
+                    .frame(width: 97)      // same face size as confused Sylly
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text("UP NEXT")
@@ -325,8 +357,8 @@ struct MediumWidgetView: View {
                             .font(.system(size: 18, weight: .bold))
                     }
                 }
-
-                Spacer(minLength: 0)
+                // Not a Spacer, that took half the room and the words wrapped
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         } else {
             normalView
@@ -394,6 +426,97 @@ struct LockWidgetView: View {
     }
 }
 
+// What free users see. One view for all three sizes, a tap opens the paywall.
+struct LockedWidgetView: View {
+
+    @Environment(\.widgetFamily) var family
+
+    // fullColor = the normal look. A tinted or clear Home Screen paints everything one color.
+    @Environment(\.widgetRenderingMode) var renderingMode
+
+    var body: some View {
+        if family == .systemMedium {
+            mediumView
+        } else if family == .accessoryRectangular {
+            lockScreenView
+        } else {
+            smallView
+        }
+    }
+
+    var smallView: some View {
+        VStack(spacing: 6) {
+            SyllyPicture(name: "SyllyConfused")       // takes the space that's left, so it shrinks on small iPhones
+
+            Text("Hmm, I'm not sure")
+                .font(.system(size: 14, weight: .bold))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)     // two lines on small iPhones, never cut
+
+            unlockButton("Unlock with Pro")
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(-6)
+    }
+
+    var mediumView: some View {
+        HStack(spacing: 14) {
+            SyllyPicture(name: "SyllyConfused")
+                .frame(width: 104)
+
+            VStack(alignment: .leading, spacing: 5) {
+                Text("Hmm, I'm not sure")
+                    .font(.system(size: 17, weight: .bold))
+                Text("Widgets are part of Sylly Pro.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+                unlockButton("Tap to unlock")
+                    .padding(.top, 5)
+            }
+            // Not a Spacer, that took half the room and the words wrapped
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxHeight: .infinity)
+    }
+
+    // Same look as LockWidgetView
+    var lockScreenView: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text("SYLLY PRO")
+                .font(.system(size: 12, weight: .bold))
+                .kerning(0.5)
+                .opacity(0.75)
+
+            Text("Tap to see what's due next")
+                .font(.system(size: 15, weight: .semibold))
+                .lineLimit(2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // Looks like a button, but the whole widget is the tap
+    @ViewBuilder
+    func unlockButton(_ text: String) -> some View {
+        if renderingMode == .fullColor {
+            Text(text)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Color(red: 0x12 / 255, green: 0x29 / 255, blue: 0x3A / 255))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 5)
+                .background(Color(red: 0xDD / 255, green: 0xB2 / 255, blue: 0x43 / 255), in: Capsule())     // proGold, same as the app
+                .fixedSize()
+        } else {
+            // The gold would turn white and hide the words, so just an outline
+            Text(text)
+                .font(.system(size: 13, weight: .semibold))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 5)
+                .overlay(Capsule().stroke(lineWidth: 1))
+                .fixedSize()
+        }
+    }
+}
+
 struct SyllyWidgetEntryView : View {
     var entry: Provider.Entry
 
@@ -401,7 +524,10 @@ struct SyllyWidgetEntryView : View {
     @Environment(\.widgetFamily) var family
 
     var body: some View {
-        if family == .systemMedium {
+        if entry.isLocked {
+            LockedWidgetView()
+                .widgetURL(URL(string: "sylly://pro"))      // SyllyApp opens the paywall for this one
+        } else if family == .systemMedium {
             MediumWidgetView(entry: entry)
         } else if family == .accessoryRectangular {
             LockWidgetView(entry: entry)

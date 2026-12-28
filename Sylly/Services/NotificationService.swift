@@ -421,7 +421,9 @@ class NotificationService {
             scheduleStudyReminders(from: assignments)
         }
 
-        if isSwitchOn("sundayReviewOn") {
+        // Pro only. ProStore saves this one.
+        let isPro = UserDefaults.standard.bool(forKey: "isPro")
+        if isPro && isSwitchOn("sundayReviewOn") {
             scheduleSundayReviews(from: assignments)
         }
 

@@ -106,15 +106,13 @@ struct PaywallView: View {
 
             Spacer(minLength: 0)
 
-            Image(decorative: "SyllyProud")
+            Image(decorative: "SyllyPro")
                 .resizable()
                 .scaledToFit()
-                .frame(width: 168)
-                // The picture has empty space around Sylly
-                .padding(.top, -26)
-                .padding(.leading, -20)
-                .padding(.trailing, -4)
-                .padding(.bottom, -33)
+                .frame(width: 200)
+                .padding(.leading, -16)
+                .padding(.trailing, -6)
+                .padding(.bottom, -5)
         }
         .padding(.leading, 4)
         .zIndex(1)      // the legs go in front of the table
@@ -150,10 +148,10 @@ struct PaywallView: View {
             .accessibilityHidden(true)      // each row says Free and Pro itself
 
             PaywallRow(icon: "doc.viewfinder", color: AppColors.color(from: "blue"), name: "Syllabus scans", free: .words(freeScansWords), pro: .words("No limit"))
-            PaywallRow(icon: AppIcons.study, color: AppColors.color(from: "yellow"), name: "Exam study plans", free: .words("\(StudyPlanCounter.freePlans)"), pro: .words("No limit"))
+            PaywallRow(icon: AppIcons.study, color: AppColors.color(from: "red"), name: "Exam study plans", free: .words("\(StudyPlanCounter.freePlans)"), pro: .words("No limit"))
             PaywallRow(icon: "graduationcap.fill", color: AppColors.color(from: "purple"), name: "Canvas import", free: .no, pro: .yes)
             PaywallRow(icon: "square.grid.2x2.fill", color: AppColors.color(from: "green"), name: "Widgets", free: .no, pro: .yes)
-            PaywallRow(icon: "calendar.badge.clock", color: AppColors.deepBlue, name: "Sunday Review", free: .no, pro: .yes)
+            PaywallRow(icon: "calendar.badge.clock", color: AppColors.color(from: "orange"), name: "Sunday Review", free: .no, pro: .yes)
             PaywallRow(icon: "bell.fill", color: .gray, name: "Dates and reminders", free: .yes, pro: .yes)
         }
         // The gold Pro column, behind every row

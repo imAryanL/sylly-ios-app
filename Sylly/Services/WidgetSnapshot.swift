@@ -63,6 +63,9 @@ class WidgetSnapshot {
         let shared = UserDefaults(suiteName: "group.com.aryan.Sylly")
         shared?.set(data, forKey: "upNextItems")
 
+        // Widgets are Pro. The widget can't see ProStore, so it reads this copy.
+        shared?.set(UserDefaults.standard.bool(forKey: "isPro"), forKey: "isPro")
+
         // Tell the widget to redraw with the new list. Free while the app is open.
         WidgetCenter.shared.reloadAllTimelines()
     }

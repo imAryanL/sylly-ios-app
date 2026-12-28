@@ -18,8 +18,9 @@ final class ProStore {
     static let lifetimeID = "com.aryan.Sylly.pro.lifetime"
 
     // MARK: - What It Remembers
-    // Everyone starts as free until Apple says they own a plan
-    var isPro = false
+    // Starts as the last answer we got, because Apple takes a moment to reply when Sylly opens.
+    // NotificationService reads the same saved answer.
+    var isPro = UserDefaults.standard.bool(forKey: "isPro")
 
     // Early user = had Sylly before Pro existed. They keep unlimited scans, as a thank you.
     // Saved once we know, so it also works without internet.
@@ -89,7 +90,13 @@ final class ProStore {
             }
         }
 
+        savePro(ownsPlan)
+    }
+
+    // Changes it for every screen, and remembers it for the next launch
+    private func savePro(_ ownsPlan: Bool) {
         isPro = ownsPlan
+        UserDefaults.standard.set(ownsPlan, forKey: "isPro")
     }
 
     // MARK: - Check Early User
@@ -144,7 +151,7 @@ final class ProStore {
             switch result {
             case .success(let purchase):
                 if case .verified(let transaction) = purchase {
-                    isPro = true
+                    savePro(true)
                     bought = true
                     // Tells Apple we gave them Pro, or it keeps sending us this purchase
                     await transaction.finish()

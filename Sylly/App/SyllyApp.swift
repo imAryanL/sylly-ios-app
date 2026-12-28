@@ -18,6 +18,10 @@ struct SyllyApp: App {
     // One ProStore for the whole app, so every screen agrees on who has Pro
     @State private var proStore = ProStore()
 
+    // They tapped the locked widget, and the paywall hasn't opened yet
+    @State private var cameFromWidget = false
+    @State private var showPaywall = false
+
     // The database. .none keeps it in the app's own folder, where it's always been.
     // Without it, the App Group makes SwiftData move it to the shared folder.
     let container: ModelContainer
@@ -40,6 +44,23 @@ struct SyllyApp: App {
                         .zIndex(1)               // Keeps it on top during transition, determines the layering order of views—higher values sit on top of lower values
                 }
             }
+            // The locked widget sends sylly://pro. Ask Apple first, so someone with Pro never sees the paywall.
+            .onOpenURL { link in
+                if link.absoluteString == "sylly://pro" {
+                    Task {
+                        await proStore.checkPro()
+                        cameFromWidget = true
+                        openPaywallIfReady()
+                    }
+                }
+            }
+            .onChange(of: splashFinished) {
+                openPaywallIfReady()
+            }
+            .fullScreenCover(isPresented: $showPaywall) {
+                PaywallView()
+            }
+
             // Lets any screen ask for it with @Environment(ProStore.self)
             .environment(proStore)
 
@@ -62,5 +83,31 @@ struct SyllyApp: App {
         // This creates the real database for Courses and Assignments
         // It saves data permanently so it doesn't disappear
         .modelContainer(container)
+    }
+
+    // MARK: - Widget Tap
+    // Needs the tap and the end of the splash. Whichever comes last opens it.
+    private func openPaywallIfReady() {
+        if !splashFinished || !cameFromWidget {
+            return
+        }
+        cameFromWidget = false
+
+        if proStore.isPro || somethingIsOpen() {
+            return
+        }
+        showPaywall = true
+    }
+
+    // A sheet that was left open stays, so nothing they typed gets lost
+    private func somethingIsOpen() -> Bool {
+        for scene in UIApplication.shared.connectedScenes {
+            if let windowScene = scene as? UIWindowScene {
+                if windowScene.keyWindow?.rootViewController?.presentedViewController != nil {
+                    return true
+                }
+            }
+        }
+        return false
     }
 }
