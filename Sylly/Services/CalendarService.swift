@@ -94,10 +94,9 @@ class CalendarService {
             event.notes = "Added by Sylly"
             event.calendar = calendar
 
-            // Reminder: notify 1 day before the due date
-            // -86400 = 86,400 seconds before the event (24 hours)
-            // This triggers a Lock Screen notification automatically
-            event.addAlarm(EKAlarm(relativeOffset: -86400))
+            // Alert at 6 PM the day before. An all-day event starts at 12 AM, so that's 6 hours earlier.
+            let sixHours: TimeInterval = 6 * 60 * 60
+            event.addAlarm(EKAlarm(relativeOffset: -sixHours))
 
             // Save the event to Apple Calendar
             do {

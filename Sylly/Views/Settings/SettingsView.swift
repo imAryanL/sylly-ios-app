@@ -40,6 +40,8 @@ struct SettingsView: View {
     @State private var showPaywall = false
     @State private var cameFromCanvas = false   // They tapped Canvas to get to the paywall
     @State private var showScanPaywall = false
+    @State private var showHallPass = false
+    @State private var showVisitorPass = false  // Only for the TESTING section
     @State private var scansUsed = 0        // These two are only for the TESTING section
     @State private var plansMade = 0
 
@@ -181,6 +183,31 @@ struct SettingsView: View {
 
             // MARK: - ABOUT Section
             Section(header: Text("ABOUT")) {
+                // The full list, the same for everyone
+                NavigationLink(destination: EverythingNewView()) {
+                    HStack {
+                        SettingsIcon(icon: "gift.fill", color: AppColors.primary)
+                        Text("What's new")
+                    }
+                }
+
+                // Only early users have one, in case they closed it too fast
+                if proStore.isEarlyUser {
+                    Button(action: {
+                        showHallPass = true
+                    }) {
+                        HStack {
+                            SettingsIcon(icon: "ticket.fill", color: AppColors.primary)
+                            Text("Your hall pass")
+                                .foregroundColor(.primary)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .foregroundColor(.gray)
+                                .font(.caption)
+                        }
+                    }
+                }
+
                 Button(action: {
                     showAboutSheet = true
                 }) {
@@ -205,6 +232,12 @@ struct SettingsView: View {
                 }
                 Button("Open it like the 4th scan") {
                     showScanPaywall = true
+                }
+                Button("Open the hall pass") {
+                    showHallPass = true
+                }
+                Button("Open the visitor pass") {
+                    showVisitorPass = true
                 }
                 Button("Reset free scans (\(scansUsed) used)") {
                     ScanCounter().reset()
@@ -266,6 +299,12 @@ struct SettingsView: View {
         // About sheet
         .sheet(isPresented: $showAboutSheet) {
             AboutView()
+        }
+        .sheet(isPresented: $showHallPass) {
+            WhatsNewView(isNewUser: false)
+        }
+        .sheet(isPresented: $showVisitorPass) {
+            WhatsNewView(isNewUser: true)
         }
         .sheet(isPresented: $showCanvasSheet) {
             CanvasConnectView()

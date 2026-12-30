@@ -4,11 +4,13 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct EditCourseSheet: View {
     
     // MARK: - Properties
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
     
     @Binding var courseName: String
     @Binding var courseCode: String
@@ -94,6 +96,7 @@ struct EditCourseSheet: View {
                         courseCode = draftCode
                         courseIcon = draftIcon
                         courseColor = draftColor
+                        saveChanges()
                         dismiss()
                     }
                     .foregroundColor(draftName.trimmingCharacters(in: .whitespaces).isEmpty ? .gray : AppColors.primary)
@@ -106,6 +109,18 @@ struct EditCourseSheet: View {
                 draftIcon = courseIcon
                 draftColor = courseColor
             }
+        }
+    }
+
+    // MARK: - Save
+    // Without this, the widget keeps the old name and color, and a crash can lose the change.
+    // On the Review screen the class isn't in the database yet, so there's nothing to save.
+    private func saveChanges() {
+        do {
+            try modelContext.save()
+            NotificationService.shared.refreshAll(context: modelContext)
+        } catch {
+            print("Couldn't save the course: \(error)")
         }
     }
 }

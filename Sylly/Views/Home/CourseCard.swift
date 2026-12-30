@@ -30,6 +30,7 @@ struct CourseCard: View {
                         .font(.subheadline)
                         .fontWeight(.semibold)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.6)    // "in 14 weeks" is too wide with large text
                         .padding(.horizontal, 11)
                         .padding(.vertical, 5)
                         .background(Color.white.opacity(0.25))

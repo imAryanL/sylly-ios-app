@@ -345,6 +345,7 @@ struct ReviewView: View {
     // Format date as "YYYY-MM-DD"
     private func formatDate(_ date: Date) -> String {
         let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")   // the normal calendar, whatever the phone uses
         formatter.dateFormat = "yyyy-MM-dd"
         return formatter.string(from: date)
     }
@@ -377,6 +378,7 @@ struct ReviewView: View {
         for reviewAssignment in assignments where reviewAssignment.isSelected {
             // Convert date string to Date
             let dateFormatter = DateFormatter()
+            dateFormatter.locale = Locale(identifier: "en_US_POSIX")
             dateFormatter.dateFormat = "yyyy-MM-dd"
 
             guard let dueDate = dateFormatter.date(from: reviewAssignment.date) else {
@@ -533,6 +535,7 @@ struct ReviewAssignmentRow: View {
     // Convert "2025-02-12" to "Feb 12"
     private func formatDisplayDate(_ dateString: String) -> String {
         let inputFormatter = DateFormatter()
+        inputFormatter.locale = Locale(identifier: "en_US_POSIX")
         inputFormatter.dateFormat = "yyyy-MM-dd"
 
         let outputFormatter = DateFormatter()

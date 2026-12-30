@@ -26,6 +26,10 @@ final class ProStore {
     // Saved once we know, so it also works without internet.
     var isEarlyUser = UserDefaults.standard.bool(forKey: "isEarlyUser")
 
+    // True when Apple says they first downloaded 1.1 or later. They get the visitor pass.
+    // Not early and not new = Apple hasn't answered, so no pass yet.
+    var isNewUser = false
+
     // Pro and early users can scan as much as they want
     var hasNoScanLimit: Bool {
         return isPro || isEarlyUser
@@ -99,6 +103,22 @@ final class ProStore {
         UserDefaults.standard.set(ownsPlan, forKey: "isPro")
     }
 
+    // MARK: - Check Saved Classes
+    // Classes on the first open of 1.1 means they had Sylly before it.
+    // Only runs once, or a new person could add a class and look like an early user.
+    func checkSavedClasses(count: Int) {
+        let alreadyChecked = UserDefaults.standard.bool(forKey: "checkedSavedClasses")
+        if alreadyChecked {
+            return
+        }
+        UserDefaults.standard.set(true, forKey: "checkedSavedClasses")
+
+        if count > 0 {
+            isEarlyUser = true
+            UserDefaults.standard.set(true, forKey: "isEarlyUser")
+        }
+    }
+
     // MARK: - Check Early User
     // Apple remembers which build someone downloaded first, even on a new phone
     func checkEarlyUser() async {
@@ -111,14 +131,17 @@ final class ProStore {
             let result = try await AppTransaction.shared
 
             if case .verified(let download) = result {
-                // While testing, Apple says 1.0 for everyone. Only the real App Store knows.
+                // While testing, Apple says 1.0 for everyone, so count them as new.
                 if download.environment != .production {
+                    isNewUser = true
                     return
                 }
 
                 if isEarlyBuild(download.originalAppVersion) {
                     isEarlyUser = true
                     UserDefaults.standard.set(true, forKey: "isEarlyUser")
+                } else {
+                    isNewUser = true
                 }
             }
         } catch {

@@ -22,6 +22,9 @@ struct SyllyApp: App {
     @State private var cameFromWidget = false
     @State private var showPaywall = false
 
+    // Opened from the locked widget, so the What's new pass waits for the next time
+    @State private var openedFromWidget = false
+
     // The database. .none keeps it in the app's own folder, where it's always been.
     // Without it, the App Group makes SwiftData move it to the shared folder.
     let container: ModelContainer
@@ -35,7 +38,7 @@ struct SyllyApp: App {
         WindowGroup {
             ZStack {
                 // Main app (always loaded behind the splash so it's ready)
-                ContentView()
+                ContentView(canShowPass: splashFinished && !openedFromWidget)
 
                 // Splash screen — sits on top until its animation finishes
                 if !splashFinished {
@@ -47,6 +50,7 @@ struct SyllyApp: App {
             // The locked widget sends sylly://pro. Ask Apple first, so someone with Pro never sees the paywall.
             .onOpenURL { link in
                 if link.absoluteString == "sylly://pro" {
+                    openedFromWidget = true
                     Task {
                         await proStore.checkPro()
                         cameFromWidget = true
@@ -98,16 +102,18 @@ struct SyllyApp: App {
         }
         showPaywall = true
     }
+}
 
-    // A sheet that was left open stays, so nothing they typed gets lost
-    private func somethingIsOpen() -> Bool {
-        for scene in UIApplication.shared.connectedScenes {
-            if let windowScene = scene as? UIWindowScene {
-                if windowScene.keyWindow?.rootViewController?.presentedViewController != nil {
-                    return true
-                }
+// MARK: - Is Something Open?
+// A sheet that was left open stays, so nothing they typed gets lost. ContentView uses it too.
+@MainActor
+func somethingIsOpen() -> Bool {
+    for scene in UIApplication.shared.connectedScenes {
+        if let windowScene = scene as? UIWindowScene {
+            if windowScene.keyWindow?.rootViewController?.presentedViewController != nil {
+                return true
             }
         }
-        return false
     }
+    return false
 }

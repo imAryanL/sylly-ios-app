@@ -9,8 +9,17 @@ import Foundation
 import UserNotifications
 import SwiftData
 
+// A reminder that's ready, but not booked with iOS yet
+struct WaitingReminder {
+    let date: Date
+    let request: UNNotificationRequest
+}
+
 class NotificationService {
     static let shared = NotificationService()
+
+    // refreshAll fills this list, then books it
+    private var waitingReminders: [WaitingReminder] = []
 
     // Study reminders go out at 4pm, after most classes and before the 6pm ones
     let studyReminderHour = 16
@@ -78,7 +87,7 @@ class NotificationService {
         return candidate
     }
 
-    // One reminder at 6pm, a few days before. Id = assignment id so it can be cancelled.
+    // One reminder at 6pm, a few days before. It only comes once.
     func scheduleReminder(for assignment: Assignment) {
         // The scan's number if it's 1–30, otherwise the default by type
         var leadDays = defaultLeadDays(for: assignment.type)
@@ -94,18 +103,53 @@ class NotificationService {
             return
         }
 
-        // Added late, so take the next 6pm that still beats the due date
         if fireDate < Date() {
+            // They already got it, so don't send it again
+            if let lastReminder = assignment.reminderDate, lastReminder < Date() {
+                return
+            }
+
+            // Added late, so take the next 6pm that still beats the due date
             guard let lateDate = lateReminderDate(before: assignment.dueDate) else {
                 return
             }
             fireDate = lateDate
         }
 
+        assignment.reminderDate = fireDate
+        addReminder(for: assignment, on: fireDate, id: assignment.id.uuidString)
+    }
+
+    // Exams are the only ones that get a second reminder, at 6pm the day before
+    func scheduleExamReminder(for exam: Assignment) {
+        let calendar = Calendar.current
+
+        guard let dayBefore = calendar.date(byAdding: .day, value: -1, to: exam.dueDate),
+              let fireDate = calendar.date(bySettingHour: 18, minute: 0, second: 0, of: dayBefore) else {
+            return
+        }
+
+        // 6pm the day before is already gone
+        if fireDate < Date() {
+            return
+        }
+
+        // Added late, so the first reminder is that same evening. One is enough.
+        if let firstReminder = exam.reminderDate, calendar.isDate(firstReminder, inSameDayAs: fireDate) {
+            return
+        }
+
+        addReminder(for: exam, on: fireDate, id: "\(exam.id.uuidString)-day-before")
+    }
+
+    // Writes the reminder and puts it on the list
+    private func addReminder(for assignment: Assignment, on fireDate: Date, id: String) {
+        let calendar = Calendar.current
+
         // Count from when it fires, so a late reminder doesn't say "due in 7 days"
         let fireDay = calendar.startOfDay(for: fireDate)
         let dueDay = calendar.startOfDay(for: assignment.dueDate)
-        let daysLeft = calendar.dateComponents([.day], from: fireDay, to: dueDay).day ?? leadDays
+        let daysLeft = calendar.dateComponents([.day], from: fireDay, to: dueDay).day ?? 0
 
         var dueText = "due in \(daysLeft) days"
         if daysLeft == 1 {
@@ -141,12 +185,12 @@ class NotificationService {
         let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
 
         let request = UNNotificationRequest(
-            identifier: assignment.id.uuidString,
+            identifier: id,
             content: content,
             trigger: trigger
         )
 
-        UNUserNotificationCenter.current().add(request)
+        waitingReminders.append(WaitingReminder(date: fireDate, request: request))
     }
 
     // Sunday Review: the week's unfinished work, exams first, then quizzes, then the rest.
@@ -285,7 +329,7 @@ class NotificationService {
                 trigger: trigger
             )
 
-            UNUserNotificationCenter.current().add(request)
+            waitingReminders.append(WaitingReminder(date: sunday, request: request))
         }
     }
 
@@ -378,7 +422,18 @@ class NotificationService {
                 trigger: trigger
             )
 
-            UNUserNotificationCenter.current().add(request)
+            waitingReminders.append(WaitingReminder(date: fireDate, request: request))
+        }
+    }
+
+    // MARK: - Book the List
+    // iOS keeps 64 per app and can drop the wrong ones, so only book the soonest 60.
+    // The rest get their turn, because this runs every time Sylly opens.
+    private func bookReminders() {
+        let soonestFirst = waitingReminders.sorted { $0.date < $1.date }
+
+        for reminder in soonestFirst.prefix(60) {
+            UNUserNotificationCenter.current().add(reminder.request)
         }
     }
 
@@ -406,6 +461,7 @@ class NotificationService {
         }
 
         cancelAll()
+        waitingReminders = []
 
         // Only book the kinds that are on in Settings
         if isSwitchOn("dueDatesOn") {
@@ -414,6 +470,9 @@ class NotificationService {
                     continue
                 }
                 scheduleReminder(for: assignment)
+                if assignment.isExam {
+                    scheduleExamReminder(for: assignment)
+                }
             }
         }
 
@@ -425,6 +484,15 @@ class NotificationService {
         let isPro = UserDefaults.standard.bool(forKey: "isPro")
         if isPro && isSwitchOn("sundayReviewOn") {
             scheduleSundayReviews(from: assignments)
+        }
+
+        bookReminders()
+
+        // Keeps the reminder dates we just set
+        do {
+            try context.save()
+        } catch {
+            print("Couldn't save the reminder dates: \(error)")
         }
 
         // Keep the Up Next widget in step with every change

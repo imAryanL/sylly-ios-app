@@ -502,7 +502,7 @@ struct UploadGuideCard: View {
             VStack(spacing: 4) {
                 Text("Upload your study guide")
                     .font(.headline)
-                Text("Add the one your professor gave you. I'll read it and sort it into topics.")
+                Text("Typed or handwritten, I'll read it and sort it into topics.")
                     .font(.subheadline)
                     .multilineTextAlignment(.center)
             }

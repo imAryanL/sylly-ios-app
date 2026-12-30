@@ -90,6 +90,7 @@ struct EditAssignmentSheet: View {
                 // Parse the assignment's date string into a Date object
                 // so the DatePicker shows the actual due date, not today
                 let dateFormatter = DateFormatter()
+                dateFormatter.locale = Locale(identifier: "en_US_POSIX")   // the normal calendar, whatever the phone uses
                 dateFormatter.dateFormat = "yyyy-MM-dd"
                 if let parsed = dateFormatter.date(from: assignment.date) {
                     date = parsed
@@ -113,6 +114,7 @@ struct EditAssignmentSheet: View {
 
         // Convert date back to string format "YYYY-MM-dd"
         let dateFormatter = DateFormatter()
+        dateFormatter.locale = Locale(identifier: "en_US_POSIX")
         dateFormatter.dateFormat = "yyyy-MM-dd"
         assignment.date = dateFormatter.string(from: date)
     }

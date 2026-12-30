@@ -27,6 +27,7 @@ class Assignment {
 
     // From the scan; nil = fall back to the default reminder ladder / title-only body
     var leadDays: Int?
+    var reminderDate: Date?    // when its reminder comes, or already came
     var detail: String?
     var topics: [String]?   // exams + quizzes, for the exam prep plan
 
@@ -58,7 +59,7 @@ class Assignment {
     // The label on the color tiles, like "in 2 days"
     var dueText: String {
         if daysLeft == 0 {
-            return "Due today"
+            return "Today"
         } else if daysLeft == 1 {
             return "in 1 day"
         } else if daysLeft > 1 && daysLeft < 7 {
