@@ -42,6 +42,7 @@ struct SettingsView: View {
     @State private var showScanPaywall = false
     @State private var showHallPass = false
     @State private var showVisitorPass = false  // Only for the TESTING section
+    @State private var showSundayReview = false // This one too
     @State private var scansUsed = 0        // These two are only for the TESTING section
     @State private var plansMade = 0
 
@@ -59,6 +60,15 @@ struct SettingsView: View {
     // Canvas items the user deleted or re-dated, cleared by Delete all data
     @AppStorage("canvasDeletedItems") private var canvasDeletedItems = ""
     @AppStorage("canvasEditedDates") private var canvasEditedDates = ""
+
+    // For the two Sunday Review buttons in TESTING
+    private var allAssignments: [Assignment] {
+        var assignments: [Assignment] = []
+        for course in courses {
+            assignments.append(contentsOf: course.assignments)
+        }
+        return assignments
+    }
 
     // MARK: - Body
     var body: some View {
@@ -257,6 +267,12 @@ struct SettingsView: View {
                     proStore.isEarlyUser.toggle()
                     UserDefaults.standard.set(proStore.isEarlyUser, forKey: "isEarlyUser")
                 }
+                Button("Open the Sunday Review") {
+                    showSundayReview = true
+                }
+                Button("Print Sunday facts") {
+                    SundayReviewFacts().printFacts(from: allAssignments)
+                }
             }
             #endif
 
@@ -306,6 +322,15 @@ struct SettingsView: View {
         .sheet(isPresented: $showVisitorPass) {
             WhatsNewView(isNewUser: true)
         }
+        #if DEBUG
+        .fullScreenCover(isPresented: $showSundayReview) {
+            SundayReviewView(
+                review: .sample,
+                date: SundayReview.sampleDate,
+                due: SundayReviewFacts().dueAssignments(from: SundayReview.sampleDate, in: allAssignments)
+            )
+        }
+        #endif
         .sheet(isPresented: $showCanvasSheet) {
             CanvasConnectView()
         }

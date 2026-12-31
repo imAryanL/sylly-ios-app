@@ -48,9 +48,21 @@ class ClaudeService {
         }
     }
 
+    // MARK: - Write the Sunday Review
+    // Sends the week's facts, gets back what Sylly wrote.
+    // isFree = this is their free one, so the Worker's switch can say no
+    func writeSundayReview(from facts: String, isFree: Bool) async throws -> SundayReview {
+        let jsonData = try await send(facts, to: "sunday-review", isFree: isFree)
+        do {
+            return try JSONDecoder().decode(SundayReview.self, from: jsonData)
+        } catch {
+            throw ClaudeError.sundayReviewError
+        }
+    }
+
     // MARK: - Send to the Worker
-    // Both scans go through here. Gives back Claude's answer as JSON.
-    private func send(_ text: String, to path: String) async throws -> Data {
+    // Everything goes through here. Gives back Claude's answer as JSON.
+    private func send(_ text: String, to path: String, isFree: Bool = false) async throws -> Data {
 
         // Step 1: Build the request
         // Points at the worker, not Anthropic
@@ -74,9 +86,12 @@ class ClaudeService {
 
         // Step 2: Create the request body
         // Just the text. Model, prompt and token limit live in the proxy now.
-        let requestBody: [String: Any] = [
+        var requestBody: [String: Any] = [
             "text": text
         ]
+        if isFree {
+            requestBody["isFree"] = true
+        }
 
         // Convert the dictionary to JSON data
         request.httpBody = try JSONSerialization.data(withJSONObject: requestBody)
@@ -89,6 +104,11 @@ class ClaudeService {
         // HTTP 200 means "OK, it worked!"
         guard let httpResponse = response as? HTTPURLResponse else {
             throw ClaudeError.invalidResponse
+        }
+
+        // The free Sunday Review is turned off, so the app shows the paywall
+        if isFree && httpResponse.statusCode == 403 {
+            throw ClaudeError.needsPro
         }
 
         // Using Claude HTTP Errors format for debugging if not working
@@ -175,6 +195,30 @@ struct ParsedTopic: Codable {
     let steps: [String]    // "Explain the steps of mitosis"
 }
 
+// What Sylly wrote for one Sunday Review
+struct SundayReview: Codable {
+    let headline: String            // "Two Midterms, Two Days"
+    let start: String               // "Start with Biology."
+    let why: String                 // "World History is the very next day."
+    let pages: [SundayReviewPage]   // the color pages, 1 to 3
+    let myTake: [String]            // the paragraphs on the last page
+
+    enum CodingKeys: String, CodingKey {
+        case headline
+        case start
+        case why
+        case pages
+        case myTake = "my_take"
+    }
+}
+
+struct SundayReviewPage: Codable {
+    let label: String      // "Start here", "Then" or "Quick ones"
+    let numbers: [Int]     // matches SundayReviewItem's number
+    let title: String
+    let reason: String
+}
+
 struct ParsedTA: Codable {
     let name: String
     var email: String? = nil
@@ -214,6 +258,8 @@ enum ClaudeError: Error, LocalizedError {
     case apiError(String)
     case parsingError
     case studyGuideError
+    case sundayReviewError
+    case needsPro
 
     var errorDescription: String? {
         switch self {
@@ -227,6 +273,10 @@ enum ClaudeError: Error, LocalizedError {
             return "Sylly couldn't read that syllabus. Try scanning it again."
         case .studyGuideError:
             return "Sylly couldn't read that study guide. Try again."
+        case .sundayReviewError:
+            return "Sylly couldn't write your Sunday Review. Try again."
+        case .needsPro:
+            return "Sunday Review is part of Sylly Pro."
         }
     }
 }

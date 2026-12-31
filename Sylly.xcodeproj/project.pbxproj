@@ -63,9 +63,14 @@
 		92B1A0512FB0000000AA0051 /* ScanCounter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B1A0522FB0000000AA0052 /* ScanCounter.swift */; };
 		92B1A0612FB0000000AA0061 /* KeychainNumber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B1A0622FB0000000AA0062 /* KeychainNumber.swift */; };
 		92B1A0712FB0000000AA0071 /* StudyPlanCounter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B1A0722FB0000000AA0072 /* StudyPlanCounter.swift */; };
+		92B1A0912FB0000000AA0091 /* SundayReviewFacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B1A0922FB0000000AA0092 /* SundayReviewFacts.swift */; };
 		92B1A0212FB0000000AA0021 /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B1A0222FB0000000AA0022 /* PaywallView.swift */; };
 		92B1A0232FB0000000AA0023 /* ProThanksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B1A0242FB0000000AA0024 /* ProThanksView.swift */; };
 		92B1A0812FB0000000AA0081 /* WhatsNewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B1A0822FB0000000AA0082 /* WhatsNewView.swift */; };
+		92B1A0A12FB0000000AA00A1 /* SundayCoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B1A0A22FB0000000AA00A2 /* SundayCoverView.swift */; };
+		92B1A0A32FB0000000AA00A3 /* SundayReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B1A0A42FB0000000AA00A4 /* SundayReviewView.swift */; };
+		92B1A0A62FB0000000AA00A6 /* SundayTakeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B1A0A72FB0000000AA00A7 /* SundayTakeView.swift */; };
+		92B1A0A82FB0000000AA00A8 /* SundayColorPageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B1A0A92FB0000000AA00A9 /* SundayColorPageView.swift */; };
 		92B1A0832FB0000000AA0083 /* EverythingNewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B1A0842FB0000000AA0084 /* EverythingNewView.swift */; };
 		92B1A0312FB0000000AA0031 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 92B1A0322FB0000000AA0032 /* LaunchScreen.storyboard */; };
 /* End PBXBuildFile section */
@@ -157,10 +162,15 @@
 		92B1A0522FB0000000AA0052 /* ScanCounter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanCounter.swift; sourceTree = "<group>"; };
 		92B1A0622FB0000000AA0062 /* KeychainNumber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainNumber.swift; sourceTree = "<group>"; };
 		92B1A0722FB0000000AA0072 /* StudyPlanCounter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyPlanCounter.swift; sourceTree = "<group>"; };
+		92B1A0922FB0000000AA0092 /* SundayReviewFacts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SundayReviewFacts.swift; sourceTree = "<group>"; };
 		92B1A0042FB0000000AA0004 /* SyllyStore.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = SyllyStore.storekit; sourceTree = "<group>"; };
 		92B1A0222FB0000000AA0022 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallView.swift; sourceTree = "<group>"; };
 		92B1A0242FB0000000AA0024 /* ProThanksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProThanksView.swift; sourceTree = "<group>"; };
 		92B1A0822FB0000000AA0082 /* WhatsNewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewView.swift; sourceTree = "<group>"; };
+		92B1A0A22FB0000000AA00A2 /* SundayCoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SundayCoverView.swift; sourceTree = "<group>"; };
+		92B1A0A42FB0000000AA00A4 /* SundayReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SundayReviewView.swift; sourceTree = "<group>"; };
+		92B1A0A72FB0000000AA00A7 /* SundayTakeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SundayTakeView.swift; sourceTree = "<group>"; };
+		92B1A0A92FB0000000AA00A9 /* SundayColorPageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SundayColorPageView.swift; sourceTree = "<group>"; };
 		92B1A0842FB0000000AA0084 /* EverythingNewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EverythingNewView.swift; sourceTree = "<group>"; };
 		92B1A0322FB0000000AA0032 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -269,6 +279,7 @@
 			children = (
 				92B1A0252FB0000000AA0025 /* Paywall */,
 				92B1A0852FB0000000AA0085 /* WhatsNew */,
+				92B1A0A52FB0000000AA00A5 /* SundayReview */,
 				924B9ED82F26F8BB001C7C66 /* Settings */,
 				924B9ED72F26F8B2001C7C66 /* Schedule */,
 				924B9ED62F26F8A8001C7C66 /* CourseDetail */,
@@ -288,6 +299,7 @@
 				92B1A0522FB0000000AA0052 /* ScanCounter.swift */,
 				92B1A0622FB0000000AA0062 /* KeychainNumber.swift */,
 				92B1A0722FB0000000AA0072 /* StudyPlanCounter.swift */,
+				92B1A0922FB0000000AA0092 /* SundayReviewFacts.swift */,
 				92E1A0062F90000000AA0006 /* StudyPlanner.swift */,
 				92232DF12F307E5D00566758 /* ScannerService.swift */,
 				92DF49ED2F31998E00AC2350 /* ClaudeService.swift */,
@@ -415,6 +427,17 @@
 				92B1A0842FB0000000AA0084 /* EverythingNewView.swift */,
 			);
 			path = WhatsNew;
+			sourceTree = "<group>";
+		};
+		92B1A0A52FB0000000AA00A5 /* SundayReview */ = {
+			isa = PBXGroup;
+			children = (
+				92B1A0A22FB0000000AA00A2 /* SundayCoverView.swift */,
+				92B1A0A42FB0000000AA00A4 /* SundayReviewView.swift */,
+				92B1A0A72FB0000000AA00A7 /* SundayTakeView.swift */,
+				92B1A0A92FB0000000AA00A9 /* SundayColorPageView.swift */,
+			);
+			path = SundayReview;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -547,11 +570,16 @@
 				92B1A0212FB0000000AA0021 /* PaywallView.swift in Sources */,
 				92B1A0232FB0000000AA0023 /* ProThanksView.swift in Sources */,
 				92B1A0812FB0000000AA0081 /* WhatsNewView.swift in Sources */,
+				92B1A0A12FB0000000AA00A1 /* SundayCoverView.swift in Sources */,
+				92B1A0A32FB0000000AA00A3 /* SundayReviewView.swift in Sources */,
+				92B1A0A62FB0000000AA00A6 /* SundayTakeView.swift in Sources */,
+				92B1A0A82FB0000000AA00A8 /* SundayColorPageView.swift in Sources */,
 				92B1A0832FB0000000AA0083 /* EverythingNewView.swift in Sources */,
 				92B1A0012FB0000000AA0001 /* ProStore.swift in Sources */,
 				92B1A0512FB0000000AA0051 /* ScanCounter.swift in Sources */,
 				92B1A0612FB0000000AA0061 /* KeychainNumber.swift in Sources */,
 				92B1A0712FB0000000AA0071 /* StudyPlanCounter.swift in Sources */,
+				92B1A0912FB0000000AA0091 /* SundayReviewFacts.swift in Sources */,
 				92E1A0052F90000000AA0005 /* StudyPlanner.swift in Sources */,
 				92DB6FF82F2DA12C008C8FDE /* ScannerView.swift in Sources */,
 				92DF49EE2F31998E00AC2350 /* ClaudeService.swift in Sources */,
