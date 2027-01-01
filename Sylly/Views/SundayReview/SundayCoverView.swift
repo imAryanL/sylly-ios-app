@@ -14,7 +14,6 @@ struct SundayCoverView: View {
     let date: Date      // the day it was written
 
     // These grow with the student's text size
-    @ScaledMetric(relativeTo: .title) private var nameSize = 32
     @ScaledMetric(relativeTo: .largeTitle) private var headlineSize = 43
     @ScaledMetric(relativeTo: .title2) private var leadSize = 23
 
@@ -22,9 +21,7 @@ struct SundayCoverView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                newspaperName
-                dateLine
-                    .padding(.top, 10)
+                NewspaperTop(date: date)
 
                 headline
                     .padding(.top, 13)
@@ -48,27 +45,7 @@ struct SundayCoverView: View {
         .background(AppColors.paper)
     }
 
-    // MARK: - Top of the Page
-    private var newspaperName: some View {
-        Text("The Sunday Review")
-            .font(.system(size: nameSize, weight: .heavy, design: .serif))
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-    }
-
-    private var dateLine: some View {
-        VStack(spacing: 4) {
-            line(height: 1.5)
-            HStack {
-                Text(date.formatted(.dateTime.weekday(.wide).month(.wide).day()))    // "Sunday, January 17"
-                Spacer()
-                Text("By Sylly")
-            }
-            .font(.system(.footnote, design: .serif))
-            line(height: 1.5)
-        }
-    }
-
+    // MARK: - Headline
     private var headline: some View {
         Text(review.headline)
             .font(.system(size: headlineSize, weight: .heavy, design: .serif))
@@ -112,6 +89,40 @@ struct SundayCoverView: View {
         Rectangle()
             .fill(AppColors.ink)
             .frame(height: height)
+    }
+}
+
+// MARK: - Top of the Page
+// The newspaper's name and the date. The loading screen uses it too.
+struct NewspaperTop: View {
+    let date: Date
+
+    @ScaledMetric(relativeTo: .title) private var nameSize = 32
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Text("The Sunday Review")
+                .font(.system(size: nameSize, weight: .heavy, design: .serif))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+
+            VStack(spacing: 4) {
+                line
+                HStack {
+                    Text(date.formatted(.dateTime.weekday(.wide).month(.wide).day()))    // "Sunday, January 17"
+                    Spacer()
+                    Text("By Sylly")
+                }
+                .font(.system(.footnote, design: .serif))
+                line
+            }
+        }
+    }
+
+    private var line: some View {
+        Rectangle()
+            .fill(AppColors.ink)
+            .frame(height: 1.5)
     }
 }
 

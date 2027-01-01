@@ -12,7 +12,8 @@ struct SundayReviewView: View {
     // MARK: - Properties
     let review: SundayReview
     let date: Date
-    let due: [Assignment]       // the same list Sylly got, soonest first
+    let assignmentIDs: [UUID]   // the list Sylly got, its number 1 is the first one
+    let due: [Assignment]       // the ones that weren't deleted, soonest first
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
@@ -84,17 +85,26 @@ struct SundayReviewView: View {
             SundayColorPageView(
                 page: review.pages[number - 1],
                 assignments: assignments(on: number),
-                picture: picture(for: number)
+                picture: picture(for: number),
+                date: date
             )
         }
     }
 
-    // Sylly only sent numbers. Number 1 is the first thing in the due list.
     private func assignments(on number: Int) -> [Assignment] {
+        // Step 1: Sylly only sent numbers, so turn them into IDs
+        var pageIDs: [UUID] = []
+        for itemNumber in review.pages[number - 1].numbers {
+            if itemNumber >= 1 && itemNumber <= assignmentIDs.count {
+                pageIDs.append(assignmentIDs[itemNumber - 1])
+            }
+        }
+
+        // Step 2: Find those assignments. A deleted one just isn't there.
         var found: [Assignment] = []
-        for itemNumber in review.pages[number - 1].numbers.sorted() {
-            if itemNumber >= 1 && itemNumber <= due.count {
-                found.append(due[itemNumber - 1])
+        for assignment in due {
+            if pageIDs.contains(assignment.id) {
+                found.append(assignment)
             }
         }
         return found
@@ -150,7 +160,7 @@ struct SundayReviewView: View {
                         .font(.headline)
                 }
                 Spacer()
-                closeButton
+                SundayCloseButton(color: headerColor)
             }
         }
         .padding(.horizontal, 16)
@@ -177,10 +187,16 @@ struct SundayReviewView: View {
             }
         }
     }
+}
 
-    // Apple's glass button on iOS 26, a plain X before that
-    @ViewBuilder
-    private var closeButton: some View {
+// MARK: - Close Button
+// The X. Apple's glass button on iOS 26, a plain one before that.
+struct SundayCloseButton: View {
+    let color: Color
+
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
         if #available(iOS 26.0, *) {
             Button {
                 dismiss()
@@ -207,12 +223,12 @@ struct SundayReviewView: View {
     private var xmark: some View {
         Image(systemName: "xmark")
             .font(.system(size: 17, weight: .semibold))
-            .foregroundStyle(headerColor)
+            .foregroundStyle(color)
     }
 }
 
 #if DEBUG
 #Preview {
-    SundayReviewView(review: .sample, date: Date(), due: [])
+    SundayReviewView(review: .sample, date: Date(), assignmentIDs: [], due: [])
 }
 #endif

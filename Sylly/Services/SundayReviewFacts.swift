@@ -54,6 +54,10 @@ struct SundayReviewFacts {
             if assignment.dueDate < firstDay || assignment.dueDate >= endDay {
                 continue
             }
+            // A 9 AM exam is already over at 6 PM
+            if assignment.hasTime && assignment.dueDate < day {
+                continue
+            }
             due.append(assignment)
         }
 

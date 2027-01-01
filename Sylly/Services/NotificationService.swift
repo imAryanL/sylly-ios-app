@@ -110,10 +110,16 @@ class NotificationService {
             }
 
             // Added late, so take the next 6pm that still beats the due date
-            guard let lateDate = lateReminderDate(before: assignment.dueDate) else {
+            let lateDate = lateReminderDate(before: assignment.dueDate)
+
+            // One is already coming sooner, so keep it. If not, it moves an hour every time Sylly opens.
+            if let coming = assignment.reminderDate, coming < (lateDate ?? assignment.dueDate) {
+                fireDate = coming
+            } else if let lateDate {
+                fireDate = lateDate
+            } else {
                 return
             }
-            fireDate = lateDate
         }
 
         assignment.reminderDate = fireDate

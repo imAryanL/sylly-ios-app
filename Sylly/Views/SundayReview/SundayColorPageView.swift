@@ -13,23 +13,39 @@ struct SundayColorPageView: View {
     let page: SundayReviewPage
     let assignments: [Assignment]   // what this page is about, soonest first
     let picture: String
+    let date: Date                  // the day it was written
 
     // Only two sizes on the page: the title, and .title3 for everything else
     @ScaledMetric(relativeTo: .largeTitle) private var titleSize = 46
 
     // MARK: - Day
-    // "Wednesday", or "Monday to Thursday" when they're on different days
+    // "Wednesday", or "Monday to Thursday" when they're on different days.
+    // A week or more away it adds the date, or it sounds like this week.
     private var dayText: String {
         guard let first = assignments.first, let last = assignments.last else {
             return ""
         }
-        let firstDay = first.dueDate.formatted(.dateTime.weekday(.wide))
-        let lastDay = last.dueDate.formatted(.dateTime.weekday(.wide))
+        var firstDay = first.dueDate.formatted(.dateTime.weekday(.wide))
+        var lastDay = last.dueDate.formatted(.dateTime.weekday(.wide))
+
+        if isFarAway(last.dueDate) {
+            firstDay = first.dueDate.formatted(.dateTime.weekday(.wide).month(.wide).day())     // "Wednesday, January 27"
+            lastDay = last.dueDate.formatted(.dateTime.weekday(.wide).month(.wide).day())
+        }
 
         if Calendar.current.isDate(first.dueDate, inSameDayAs: last.dueDate) {
             return firstDay
         }
         return "\(firstDay) to \(lastDay)"
+    }
+
+    // 7 days or more after the review was written
+    private func isFarAway(_ dueDate: Date) -> Bool {
+        let calendar = Calendar.current
+        let writtenDay = calendar.startOfDay(for: date)
+        let dueDay = calendar.startOfDay(for: dueDate)
+        let daysAway = calendar.dateComponents([.day], from: writtenDay, to: dueDay).day ?? 0
+        return daysAway >= 7
     }
 
     // MARK: - Class Name
@@ -132,7 +148,7 @@ struct SundayColorPageView: View {
 
 #if DEBUG
 #Preview {
-    SundayColorPageView(page: SundayReview.sample.pages[0], assignments: [], picture: "SyllyMagnify")
+    SundayColorPageView(page: SundayReview.sample.pages[0], assignments: [], picture: "SyllyMagnify", date: Date())
         .background(.green)
 }
 #endif

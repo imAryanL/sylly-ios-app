@@ -15,23 +15,8 @@ struct SundayTakeView: View {
     let due: [Assignment]       // the next 2 weeks, soonest first
     let onDone: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
-
-    // MARK: - This Week and Coming Up
-    // This week goes through the next Sunday, the rest is "Coming up"
-    private var nextWeekStart: Date {
-        let calendar = Calendar.current
-        let sunday = calendar.nextDate(after: date, matching: DateComponents(weekday: 1), matchingPolicy: .nextTime) ?? date
-        return calendar.date(byAdding: .day, value: 1, to: sunday) ?? date
-    }
-
-    private var dueThisWeek: [Assignment] {
-        due.filter { $0.dueDate < nextWeekStart }
-    }
-
-    private var dueLater: [Assignment] {
-        due.filter { $0.dueDate >= nextWeekStart }
-    }
+    // Grows with the student's text size
+    @ScaledMetric(relativeTo: .largeTitle) private var titleSize = 40
 
     // MARK: - Body
     var body: some View {
@@ -39,26 +24,28 @@ struct SundayTakeView: View {
             VStack(alignment: .leading, spacing: 0) {
                 title
                 opinion
-                list("This week", dueThisWeek)
-                list("Coming up", dueLater)
+                SundayWeekList(date: date, due: due)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
         }
         .safeAreaInset(edge: .bottom) {
-            doneButton
+            SundayBottomButton(title: "Done", action: onDone)
         }
     }
 
     // MARK: - Sylly's Opinion
     private var title: some View {
-        HStack(spacing: 14) {
-            Image(decorative: "SyllyWaving")
+        HStack(spacing: 8) {
+            Image(decorative: "SyllyTalking")
                 .resizable()
                 .scaledToFit()
-                .frame(height: 96)
+                .frame(height: 80)
+                .padding(.leading, 6)       // so the bubble points right at Sylly
             Text("My take")
-                .font(.largeTitle.bold())
+                .font(.system(size: titleSize, weight: .bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .accessibilityAddTraits(.isHeader)
         }
     }
@@ -98,71 +85,20 @@ struct SundayTakeView: View {
             return AttributedString(text)
         }
     }
+}
 
-    // MARK: - The List
-    @ViewBuilder
-    private func list(_ name: String, _ assignments: [Assignment]) -> some View {
-        if !assignments.isEmpty {
-            Text(name)
-                .font(.headline)
-                .foregroundStyle(.secondary)
-                .padding(.leading, 16)
-                .padding(.top, 22)
-                .padding(.bottom, 8)
-                .accessibilityAddTraits(.isHeader)
+// MARK: - Bottom Button
+// The big blue button. The no internet page uses it too.
+struct SundayBottomButton: View {
+    let title: String
+    let action: () -> Void
 
-            VStack(spacing: 0) {
-                ForEach(assignments) { assignment in
-                    row(assignment)
-                    // A line between rows, not after the last one
-                    if assignment.id != assignments.last?.id {
-                        Divider()
-                            .padding(.leading, 62)
-                    }
-                }
-            }
-            .background(Color(.secondarySystemGroupedBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 24))
-        }
-    }
-
-    private func row(_ assignment: Assignment) -> some View {
-        let colorName = assignment.course?.color ?? "brandprimary"
-
-        return HStack(spacing: 12) {
-            Image(systemName: assignment.course?.icon ?? "book.closed.fill")
-                .font(.system(size: 16))
-                .foregroundStyle(.white)
-                .frame(width: 34, height: 34)
-                .background(AppColors.tileColor(from: colorName, isDark: colorScheme == .dark))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-
-            VStack(alignment: .leading, spacing: 1) {
-                Text(assignment.title)
-                    .fontWeight(.semibold)
-                if let course = assignment.course {
-                    Text(course.name)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            Spacer()
-            Text(assignment.dueDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))    // "Wed, Jan 20"
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .accessibilityElement(children: .combine)
-    }
-
-    // MARK: - Done
-    private var doneButton: some View {
+    var body: some View {
         Button {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-            onDone()
+            action()
         } label: {
-            Text("Done")
+            Text(title)
                 .font(.headline)
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 52)

@@ -324,10 +324,12 @@ struct SettingsView: View {
         }
         #if DEBUG
         .fullScreenCover(isPresented: $showSundayReview) {
+            let due = SundayReviewFacts().dueAssignments(from: SundayReview.sampleDate, in: allAssignments)
             SundayReviewView(
                 review: .sample,
                 date: SundayReview.sampleDate,
-                due: SundayReviewFacts().dueAssignments(from: SundayReview.sampleDate, in: allAssignments)
+                assignmentIDs: due.map { $0.id },
+                due: due
             )
         }
         #endif
