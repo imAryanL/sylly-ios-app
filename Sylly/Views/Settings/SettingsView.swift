@@ -43,8 +43,13 @@ struct SettingsView: View {
     @State private var showHallPass = false
     @State private var showVisitorPass = false  // Only for the TESTING section
     @State private var showSundayReview = false // This one too
-    @State private var scansUsed = 0        // These two are only for the TESTING section
+    @State private var scansUsed = 0        // These three are only for the TESTING section
     @State private var plansMade = 0
+    @State private var reviewsUsed = 0
+
+    // When the two cards come back on Home. 0 = showing. HomeView uses them too.
+    @AppStorage("sundayHiddenUntil") private var sundayHiddenUntil = 0.0
+    @AppStorage("studyHiddenUntil") private var studyHiddenUntil = 0.0
 
     // Same saved link ContentView refreshes from
     @AppStorage("canvasFeedLink") private var canvasFeedLink = ""
@@ -99,6 +104,30 @@ struct SettingsView: View {
                 }
 
                 canvasRow
+            }
+
+            // MARK: - SHOW ON HOME Section
+            // Free for everyone
+            Section {
+                Toggle(isOn: showOnHome($sundayHiddenUntil)) {
+                    HStack {
+                        SettingsIcon(icon: "calendar.badge.clock", color: AppColors.primary)
+                        Text("Sunday Review")
+                    }
+                }
+                .tint(AppColors.primary)
+
+                Toggle(isOn: showOnHome($studyHiddenUntil)) {
+                    HStack {
+                        SettingsIcon(icon: AppIcons.study, color: AppColors.primary)
+                        Text("Study today")
+                    }
+                }
+                .tint(AppColors.primary)
+            } header: {
+                Text("SHOW ON HOME")
+            } footer: {
+                Text("Hidden cards come back here.")
             }
 
             // MARK: - NOTIFICATIONS Section
@@ -263,6 +292,14 @@ struct SettingsView: View {
                 .onAppear {
                     plansMade = StudyPlanCounter().plansMade()
                 }
+                Button("Reset the Sunday Review (\(reviewsUsed) used)") {
+                    SundayReviewCounter().reset()
+                    SundayReviewStore().reset()
+                    reviewsUsed = SundayReviewCounter().reviewsUsed()
+                }
+                .onAppear {
+                    reviewsUsed = SundayReviewCounter().reviewsUsed()
+                }
                 Button(proStore.isEarlyUser ? "Act like a new user" : "Act like an early user") {
                     proStore.isEarlyUser.toggle()
                     UserDefaults.standard.set(proStore.isEarlyUser, forKey: "isEarlyUser")
@@ -396,6 +433,23 @@ struct SettingsView: View {
             return "Canvas, widgets, study plans"
         }
         return "No scan limit, Canvas, widgets"
+    }
+
+    // MARK: - Show on Home
+    // Turns the saved time into an on/off switch. Off when a card is hidden for good, and also for now.
+    private func showOnHome(_ hiddenUntil: Binding<Double>) -> Binding<Bool> {
+        return Binding(
+            get: {
+                return Date().timeIntervalSince1970 >= hiddenUntil.wrappedValue
+            },
+            set: { isOn in
+                if isOn {
+                    hiddenUntil.wrappedValue = 0
+                } else {
+                    hiddenUntil.wrappedValue = Date.distantFuture.timeIntervalSince1970
+                }
+            }
+        )
     }
 
     // MARK: - Canvas Row

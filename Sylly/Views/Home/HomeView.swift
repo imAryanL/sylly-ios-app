@@ -57,8 +57,17 @@ struct FilledHomeView: View {
     @Binding var navigationState: NavigationState
 
     @Environment(\.modelContext) private var modelContext
+    @Environment(ProStore.self) private var proStore
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var showCanvasMatch = false
+    @State private var showSundayReview = false
+    @State private var sundayHeadline: String?    // nil = Sylly hasn't written this week's yet
+    @State private var sundayNeedsPro = false     // the free one is used up
+
+    // The row stays hidden until this time. 0 = not hidden. Settings changes it too.
+    @AppStorage("sundayHiddenUntil") private var sundayHiddenUntil = 0.0
+    @AppStorage("studyHiddenUntil") private var studyHiddenUntil = 0.0      // same for the study row
     @State private var examToStudy: Assignment?   // opens its plan from the Today card
     @State private var courseToEdit: Course?      // picked by holding its card
     @State private var courseToDelete: Course?    // same, but only deleted after the alert
@@ -71,7 +80,7 @@ struct FilledHomeView: View {
     ]
 
     // MARK: - Today's Study Session
-    // The one to show in the Today card. nil = nothing left to study today, so no card.
+    // The one to show in the study row. nil = nothing left to study today, so no row.
     private var todaySession: StudySession? {
         var soonest: StudySession?
         var soonestDate = Date.distantFuture
@@ -92,6 +101,83 @@ struct FilledHomeView: View {
             }
         }
         return soonest
+    }
+
+    // MARK: - Sunday Review
+    private var allAssignments: [Assignment] {
+        var all: [Assignment] = []
+        for course in courses {
+            all.append(contentsOf: course.assignments)
+        }
+        return all
+    }
+
+    // No row when there's nothing to write about and nothing saved
+    private var showSundayRow: Bool {
+        if Date().timeIntervalSince1970 < sundayHiddenUntil {
+            return false
+        }
+        if sundayHeadline != nil {
+            return true
+        }
+        let due = SundayReviewFacts().dueAssignments(from: Date(), in: allAssignments)
+        return !due.isEmpty
+    }
+
+    private func loadSundayRow() {
+        let saved = SundayReviewStore().load(on: Date(), isPro: proStore.isPro)
+        sundayHeadline = saved?.review.headline
+
+        // A saved one still opens, so no tag on that
+        if saved == nil {
+            sundayNeedsPro = proStore.needsProForSundayReview()
+        } else {
+            sundayNeedsPro = false
+        }
+    }
+
+    // The X and holding the row both open this
+    @ViewBuilder
+    private var hideSundayMenu: some View {
+        Button("Hide until next Sunday", systemImage: "clock") {
+            hideSundayRow(until: SundayReviewStore().nextSunday(after: Date()))
+        }
+        Button("Don't show on Home", systemImage: "eye.slash") {
+            hideSundayRow(until: .distantFuture)
+        }
+    }
+
+    private func hideSundayRow(until date: Date) {
+        withAnimation {
+            sundayHiddenUntil = date.timeIntervalSince1970
+        }
+    }
+
+    // MARK: - Hide the Study Row
+    private var studyRowIsHidden: Bool {
+        return Date().timeIntervalSince1970 < studyHiddenUntil
+    }
+
+    @ViewBuilder
+    private var hideStudyMenu: some View {
+        Button("Hide for today", systemImage: "clock") {
+            hideStudyRow(until: startOfTomorrow)
+        }
+        Button("Don't show on Home", systemImage: "eye.slash") {
+            hideStudyRow(until: .distantFuture)
+        }
+    }
+
+    private func hideStudyRow(until date: Date) {
+        withAnimation {
+            studyHiddenUntil = date.timeIntervalSince1970
+        }
+    }
+
+    private var startOfTomorrow: Date {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        return calendar.date(byAdding: .day, value: 1, to: today) ?? Date()
     }
 
     // MARK: - Helper: Next Due Date
@@ -131,13 +217,48 @@ struct FilledHomeView: View {
                         .buttonStyle(PressableButtonStyle())
                     }
 
-                    if let session = todaySession, let exam = session.exam {
+                    if showSundayRow {
+                        Button {
+                            showSundayReview = true
+                        } label: {
+                            SundayReviewRow(headline: sundayHeadline, needsPro: sundayNeedsPro)
+                        }
+                        .buttonStyle(PressableButtonStyle())
+                        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 6))
+                        .contextMenu {
+                            hideSundayMenu
+                        }
+                        // On top of the row, so tapping the X doesn't open the review
+                        .overlay(alignment: .trailing) {
+                            Menu {
+                                hideSundayMenu
+                            } label: {
+                                HideCardButton(color: AppColors.ink)
+                            }
+                        }
+                        .padding(.horizontal)
+                    }
+
+                    if !studyRowIsHidden, let session = todaySession, let exam = session.exam {
                         Button {
                             examToStudy = exam
                         } label: {
-                            TodayStudyCard(session: session, exam: exam)
+                            StudyTodayRow(session: session, exam: exam)
                         }
                         .buttonStyle(PressableButtonStyle())
+                        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 14))
+                        .contextMenu {
+                            hideStudyMenu
+                        }
+                        .overlay(alignment: .trailing) {
+                            Menu {
+                                hideStudyMenu
+                            } label: {
+                                HideCardButton(color: ClassInfoColors.navy)
+                            }
+                        }
+                        .padding(.horizontal)
+                        .padding(.top, showSundayRow ? -8 : 0)     // closer together when both show
                     }
 
                     Text("Your Courses")
@@ -196,6 +317,21 @@ struct FilledHomeView: View {
             .sheet(isPresented: $showCanvasMatch, onDismiss: onCanvasMatchClosed) {
                 CanvasMatchSheet(groups: newCanvasGroups)
             }
+            .onAppear {
+                loadSundayRow()
+            }
+            // Coming back to the app, it could be a new week
+            .onChange(of: scenePhase) {
+                loadSundayRow()
+            }
+            // They just got Pro, or it ended
+            .onChange(of: proStore.isPro) {
+                loadSundayRow()
+            }
+            // Closing it can mean Sylly just wrote one, so look again
+            .fullScreenCover(isPresented: $showSundayReview, onDismiss: loadSundayRow) {
+                SundayReviewLoader(assignments: allAssignments, date: Date())
+            }
             // Same edit sheet as the course page
             .sheet(item: $courseToEdit) { course in
                 EditCourseSheet(
@@ -249,67 +385,107 @@ struct FilledHomeView: View {
         }
     }
 
-// MARK: - Today Study Card
+// MARK: - Sunday Review Row
+// A little newspaper. The same in dark mode, like the real one.
+struct SundayReviewRow: View {
+
+    let headline: String?
+    let needsPro: Bool
+
+    private var message: String {
+        if let headline {
+            return headline
+        }
+        if needsPro {
+            return "See what to start first"
+        }
+        return "Your week is ready"
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(decorative: "SyllyReporter")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 44, height: 44)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("The Sunday Review")
+                    .font(.system(.headline, design: .serif))
+                    .fontWeight(.heavy)
+                Text(message)
+                    .font(.system(.subheadline, design: .serif))
+            }
+            .multilineTextAlignment(.leading)
+
+            Spacer()
+
+            if needsPro {
+                ProBadge()
+            }
+        }
+        .foregroundStyle(AppColors.ink)
+        .padding(.leading, 14)
+        .padding(.trailing, HideCardButton.width)      // room for the X
+        .padding(.vertical, 12)
+        .background(AppColors.paper)
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .shadow(color: .black.opacity(0.12), radius: 4, y: 1)
+    }
+}
+
+// MARK: - Hide Card Button
+// The small X on a Home card
+struct HideCardButton: View {
+
+    static let width: CGFloat = 44
+    let color: Color
+
+    var body: some View {
+        Image(systemName: "xmark")
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(color.opacity(0.55))
+            .frame(width: HideCardButton.width)
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .accessibilityLabel("Hide")
+    }
+}
+
+// MARK: - Study Today Row
 // Today's topic from a study plan, blue like the Today card on the plan screen
-struct TodayStudyCard: View {
+struct StudyTodayRow: View {
 
     let session: StudySession
     let exam: Assignment
 
     var body: some View {
         HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Today")
-                    .font(.caption)
-                    .fontWeight(.semibold)
-                    .foregroundColor(ClassInfoColors.pill)
-                Text(session.title)
-                    .font(.title3)
-                    .fontWeight(.bold)
-                Text("For \(exam.title), \(daysLeftText)")
-                    .font(.subheadline)
+            Image(systemName: AppIcons.study)
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(ClassInfoColors.pillText)
+                .frame(width: 44, height: 44)
+                .background(ClassInfoColors.pill)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .accessibilityHidden(true)
 
-                Text("Start")
+            VStack(alignment: .leading, spacing: 2) {
+                Text(session.title)
+                    .font(.headline)
+                Text("Study today for \(exam.title)")
                     .font(.subheadline)
-                    .fontWeight(.semibold)
-                    .foregroundColor(ClassInfoColors.pillText)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 8)
-                    .background(ClassInfoColors.pill)
-                    .clipShape(Capsule())
-                    .padding(.top, 8)
             }
-            .foregroundColor(ClassInfoColors.navy)
+            .lineLimit(2)
             .multilineTextAlignment(.leading)
 
             Spacer()
-
-            Image(decorative: "SyllyReading")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 124, height: 124)
-                .padding(-12)       // the picture has empty space around Sylly
         }
-        .padding()
+        .foregroundStyle(ClassInfoColors.navy)
+        .padding(.leading, 14)
+        .padding(.trailing, HideCardButton.width)      // room for the X
+        .padding(.vertical, 12)
         .background(ClassInfoColors.card)
-        .cornerRadius(12)
-        .padding(.horizontal)
-    }
-
-    // "tomorrow", or "in 4 days"
-    private var daysLeftText: String {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        let examDay = calendar.startOfDay(for: exam.dueDate)
-        let days = calendar.dateComponents([.day], from: today, to: examDay).day ?? 0
-
-        if days <= 0 {
-            return "today"
-        } else if days == 1 {
-            return "tomorrow"
-        } else {
-            return "in \(days) days"
-        }
+        .clipShape(RoundedRectangle(cornerRadius: 14))
     }
 }
 

@@ -29,8 +29,8 @@ struct SundayReviewStore {
     }
 
     // MARK: - Load
-    // Nil means there's nothing for this week, so Sylly has to write one
-    func load(on day: Date) -> SavedSundayReview? {
+    // Nil means there's nothing to open, so Sylly has to write one
+    func load(on day: Date, isPro: Bool) -> SavedSundayReview? {
         guard let data = UserDefaults.standard.data(forKey: name) else {
             return nil
         }
@@ -38,8 +38,7 @@ struct SundayReviewStore {
         do {
             let saved = try JSONDecoder().decode(SavedSundayReview.self, from: data)
 
-            // From last week
-            if saved.date < weekStart(for: day) {
+            if isTooOld(saved, on: day, isPro: isPro) {
                 return nil
             }
             return saved
@@ -49,6 +48,19 @@ struct SundayReviewStore {
         }
     }
 
+    // MARK: - Too Old
+    // Pro gets a new one every Sunday at 6 PM. The free one stays open for 7 days.
+    private func isTooOld(_ saved: SavedSundayReview, on day: Date, isPro: Bool) -> Bool {
+        if isPro {
+            return saved.date < weekStart(for: day)
+        }
+
+        guard let endDate = Calendar.current.date(byAdding: .day, value: 7, to: saved.date) else {
+            return true
+        }
+        return day >= endDate
+    }
+
     // MARK: - Week Start
     // The last Sunday at 6 PM, same as the notification
     func weekStart(for day: Date) -> Date {
@@ -56,4 +68,17 @@ struct SundayReviewStore {
         let lastSunday = Calendar.current.nextDate(after: day, matching: sundaySixPM, matchingPolicy: .nextTime, direction: .backward)
         return lastSunday ?? day
     }
+
+    // When the next one comes. "Hide until next Sunday" on Home uses it.
+    func nextSunday(after day: Date) -> Date {
+        let sundaySixPM = DateComponents(hour: 18, minute: 0, second: 0, weekday: 1)
+        let nextSunday = Calendar.current.nextDate(after: day, matching: sundaySixPM, matchingPolicy: .nextTime)
+        return nextSunday ?? day
+    }
+
+    #if DEBUG
+    func reset() {
+        UserDefaults.standard.removeObject(forKey: name)
+    }
+    #endif
 }

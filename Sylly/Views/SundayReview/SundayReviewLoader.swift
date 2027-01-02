@@ -14,6 +14,7 @@ struct SundayReviewLoader: View {
     let date: Date
 
     @Environment(ProStore.self) private var proStore
+    @Environment(\.dismiss) private var dismiss
 
     // Empty until there's a review to show
     @State private var saved: SavedSundayReview?
@@ -27,6 +28,9 @@ struct SundayReviewLoader: View {
     // So opening it once never pays twice
     @State private var hasStarted = false
 
+    // True when they need Pro to get a new one
+    @State private var showPaywall = false
+
     // Same as the story, so nothing jumps when it opens
     private let headerHeight: CGFloat = 62
 
@@ -36,12 +40,14 @@ struct SundayReviewLoader: View {
             if let saved {
                 SundayReviewView(review: saved.review, date: saved.date, assignmentIDs: saved.assignmentIDs, due: due)
             } else if let errorText {
-                SundayOfflineView(message: errorText, date: date, due: due, onTryAgain: tryAgain)
+                SundayOfflineView(message: errorText, date: date, due: due, onTryAgain: startWriting)
                     .padding(.top, headerHeight)
                     .background(AppColors.background)
                     .overlay(alignment: .topTrailing) {
                         closeButton(color: .primary)
                     }
+            } else if showPaywall {
+                PaywallView(isForSundayReview: true, onClose: paywallClosed)
             } else {
                 SundayLoadingView(date: date)
                     .padding(.top, headerHeight)
@@ -51,7 +57,7 @@ struct SundayReviewLoader: View {
                     }
             }
         }
-        .statusBarHidden()
+        .statusBarHidden(!showPaywall)
         .onAppear {
             if hasStarted {
                 return
@@ -72,13 +78,34 @@ struct SundayReviewLoader: View {
     // MARK: - Open
     private func openReview() {
         // Already wrote this week's, so no loading and no internet needed
-        if let thisWeek = SundayReviewStore().load(on: date) {
+        if let thisWeek = SundayReviewStore().load(on: date, isPro: proStore.isPro) {
             due = findAssignments(with: thisWeek.assignmentIDs)
             saved = thisWeek
             return
         }
 
-        // Keeps going if they close the screen, so it still gets saved
+        // The free one is used up
+        if proStore.needsProForSundayReview() {
+            showPaywall = true
+            return
+        }
+
+        startWriting()
+    }
+
+    // If they bought Pro, Sylly writes it right away. If not, everything closes.
+    private func paywallClosed() {
+        if proStore.isPro {
+            startWriting()
+        } else {
+            dismiss()
+        }
+    }
+
+    // Keeps going if they close the screen, so it still gets saved
+    private func startWriting() {
+        errorText = nil
+        showPaywall = false
         Task {
             await writeReview()
         }
@@ -117,13 +144,21 @@ struct SundayReviewLoader: View {
             let isFree = !proStore.isPro
             let answer = try await ClaudeService().writeSundayReview(from: message, isFree: isFree)
 
-            // Step 3: Save it, then show it
+            // Step 3: Save it
             let newReview = SavedSundayReview(review: answer, date: date, assignmentIDs: ids)
             SundayReviewStore().save(newReview)
+
+            // Step 4: Count the free one. A week with nothing due doesn't use it up.
+            if isFree && !ids.isEmpty {
+                SundayReviewCounter().addReview()
+            }
 
             withAnimation {
                 saved = newReview
             }
+        } catch ClaudeError.needsPro {
+            // The free ones are turned off in the Worker
+            showPaywall = true
         } catch {
             print("Sunday Review error: \(error.localizedDescription)")
 
@@ -133,13 +168,6 @@ struct SundayReviewLoader: View {
             } else {
                 errorText = "I couldn't write this one."
             }
-        }
-    }
-
-    private func tryAgain() {
-        errorText = nil
-        Task {
-            await writeReview()
         }
     }
 }

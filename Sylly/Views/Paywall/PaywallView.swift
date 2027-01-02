@@ -17,6 +17,12 @@ struct PaywallView: View {
     // True when they tapped "Make a study plan" and the free one is used up. Only changes the title.
     var isForStudyPlan: Bool = false
 
+    // True when it opens from the Sunday Review. Only changes the title.
+    var isForSundayReview: Bool = false
+
+    // Only set by the Sunday Review, which has to do something when the paywall closes
+    var onClose: (() -> Void)? = nil
+
     // MARK: - Environment
     @Environment(ProStore.self) private var proStore
     @Environment(\.dismiss) private var dismiss
@@ -35,11 +41,19 @@ struct PaywallView: View {
         // After buying, the thank you takes over this screen
         if showThanks {
             ProThanksView {
-                dismiss()
+                close()
             }
             .transition(.opacity)
         } else {
             paywall
+        }
+    }
+
+    private func close() {
+        if let onClose {
+            onClose()
+        } else {
+            dismiss()
         }
     }
 
@@ -75,7 +89,7 @@ struct PaywallView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Close", systemImage: "xmark") {
-                        dismiss()
+                        close()
                     }
                     .tint(.primary)
                 }
@@ -103,16 +117,15 @@ struct PaywallView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 18)
                 .accessibilityAddTraits(.isHeader)
-
-            Spacer(minLength: 0)
+                .layoutPriority(1)      // the title gets its room first, Sylly shrinks
 
             Image(decorative: "SyllyPro")
                 .resizable()
                 .scaledToFit()
-                .frame(width: 200)
-                .padding(.leading, -16)
+                .frame(minWidth: 140, maxWidth: 200)
                 .padding(.trailing, -6)
                 .padding(.bottom, -5)
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(.leading, 4)
         .zIndex(1)      // the legs go in front of the table
@@ -125,6 +138,11 @@ struct PaywallView: View {
         if isForStudyPlan {
             return "You've used\nyour free\nstudy plan."
         }
+        // Only if they really used it. The Worker can also turn the free ones off.
+        let usedFreeReview = SundayReviewCounter().reviewsUsed() >= SundayReviewCounter.freeReviews
+        if isForSundayReview && usedFreeReview {
+            return "You've used\nyour free\nSunday\nReview."
+        }
         return "You lock in.\nI'll handle\nthe rest."
     }
 
@@ -136,12 +154,13 @@ struct PaywallView: View {
                 Spacer()
                 Text("Free")
                     .foregroundStyle(.secondary)
-                    .frame(width: PaywallRow.freeWidth)
+                    .frame(width: PaywallRow.freeWidth(for: typeSize))
                 Text("Pro")
                     .foregroundStyle(AppColors.proWords)
-                    .frame(width: PaywallRow.proWidth)
+                    .frame(width: PaywallRow.proWidth(for: typeSize))
             }
             .font(.subheadline.weight(.semibold))
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .lineLimit(1)
             .minimumScaleFactor(0.5)
             .frame(minHeight: 38)
@@ -151,13 +170,13 @@ struct PaywallView: View {
             PaywallRow(icon: AppIcons.study, color: AppColors.color(from: "red"), name: "Exam study plans", free: .words("\(StudyPlanCounter.freePlans)"), pro: .words("No limit"))
             PaywallRow(icon: "graduationcap.fill", color: AppColors.color(from: "purple"), name: "Canvas import", free: .no, pro: .yes)
             PaywallRow(icon: "square.grid.2x2.fill", color: AppColors.color(from: "green"), name: "Widgets", free: .no, pro: .yes)
-            PaywallRow(icon: "calendar.badge.clock", color: AppColors.color(from: "orange"), name: "Sunday Review", free: .no, pro: .yes)
+            PaywallRow(icon: "calendar.badge.clock", color: AppColors.color(from: "orange"), name: "Sunday Review", free: .words("\(SundayReviewCounter.freeReviews)"), pro: .yes)
             PaywallRow(icon: "bell.fill", color: .gray, name: "Dates and reminders", free: .yes, pro: .yes)
         }
         // The gold Pro column, behind every row
         .background(alignment: .trailing) {
             AppColors.proGold
-                .frame(width: PaywallRow.proWidth)
+                .frame(width: PaywallRow.proWidth(for: typeSize))
         }
         .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 20))
@@ -215,7 +234,7 @@ struct PaywallView: View {
 
             if let onAddByHand {
                 Button("Add this class by hand, free") {
-                    dismiss()
+                    close()
                     onAddByHand()
                 }
                 .font(.callout.weight(.semibold))
@@ -343,8 +362,28 @@ struct PaywallRow: View {
         }
     }
 
-    static let freeWidth: CGFloat = 46
-    static let proWidth: CGFloat = 82
+    // Larger text needs wider columns, or Free and Pro run into each other
+    static func freeWidth(for size: DynamicTypeSize) -> CGFloat {
+        if size > .xLarge {
+            return 66
+        }
+        if size == .xLarge {
+            return 56
+        }
+        return 50
+    }
+
+    static func proWidth(for size: DynamicTypeSize) -> CGFloat {
+        if size > .xLarge {
+            return 104
+        }
+        if size == .xLarge {
+            return 92
+        }
+        return 82
+    }
+
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     let icon: String
     let color: Color
@@ -370,11 +409,12 @@ struct PaywallRow: View {
 
             box(free, checkColor: ClassInfoColors.pill)
                 .foregroundStyle(.secondary)
-                .frame(width: PaywallRow.freeWidth)
+                .frame(width: PaywallRow.freeWidth(for: typeSize))
             box(pro, checkColor: AppColors.proWords)
                 .foregroundStyle(AppColors.proWords)
-                .frame(width: PaywallRow.proWidth)
+                .frame(width: PaywallRow.proWidth(for: typeSize))
         }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)      // bigger breaks the words in half
         .padding(.leading, 12)
         .frame(minHeight: 44)
         .overlay(alignment: .top) {
@@ -443,6 +483,7 @@ struct PlanCard: View {
                 if let badge {
                     Text(badge)
                         .font(.caption2.weight(.semibold))
+                        .dynamicTypeSize(...DynamicTypeSize.xLarge)     // bigger covers "Lifetime"
                         .foregroundStyle(AppColors.proWords)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)

@@ -43,6 +43,14 @@ final class ProStore {
         return StudyPlanCounter().plansMade() >= StudyPlanCounter.freePlans
     }
 
+    // True when the free Sunday Review is used up. Only ask before writing a new one, a saved one always opens.
+    func needsProForSundayReview() -> Bool {
+        if isPro {
+            return false
+        }
+        return SundayReviewCounter().reviewsUsed() >= SundayReviewCounter.freeReviews
+    }
+
     // The last build where everything was free. 1.1 is build 12.
     static let lastFreeBuild = 11
 
